@@ -290,6 +290,11 @@ changing case inputs does not update old scores. The original 12 questions and l
 not a held-out evaluation set, and their labels need review against the current corpus
 before threshold calibration or claims about retrieval accuracy.
 
+The [31 October reference calibration](evaluation/coverage-development-review.md#reference-relevance-calibration---31-october-2026)
+records the current 216-passage corpus, reviewed cutoff trade-offs and ten fresh
+final cases. It retains `0.50` and reports ranking misses separately from answer
+behavior; similarity alone does not establish that a source supports a claim.
+
 ## Files and data flow
 
 ```text

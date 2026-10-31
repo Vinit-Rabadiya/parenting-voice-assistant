@@ -1,3 +1,98 @@
+# Reference relevance calibration - 31 October 2026
+
+The existing `RETRIEVAL_MIN_SCORE=0.50` is retained. This is a reference-support
+prefilter, not an answer-permission rule, confidence percentage or proof that a
+passage supports a claim. No production cutoff, ranking, model or prompt changed.
+
+## Method and reproducible evidence
+
+- [Frozen cases](reference-calibration-queries.jsonl): 32 development cases and ten
+  fresh final cases. Twenty development cases reuse the existing source-checked
+  care-coverage pool; twelve cover earlier feeding/clothes/turn-taking failures,
+  unsupported guarantees, medicine dosing, unrelated topics and statements.
+- [Live results and passage review](../../eval/results/reference-calibration-20261031.json)
+  record all 126 returned passages, scores, source URLs, text fingerprints, dates,
+  settings, known age-ineligible IDs checked and the cutoff decision timestamp.
+- The 216 remote payloads exactly matched `caregiver_guidance_everyday_v4` and local
+  corpus SHA256 `776133f6c59bb0e9506071b468f10ae1a14eaa1811bb8d95c73c464dd14a46f9`.
+  Case-file SHA256: `702befeda786b6b663d53c7730134e0fd9ee566964e0d361331738f2b1c56799`.
+- Retrieval used Qdrant Cloud `sentence-transformers/all-minilm-l6-v2`, 15 candidates
+  and three final passages, matching the normal raw retrieval limit. Ages derive
+  from fixed birth/evaluation dates, including newborns and the second birthday.
+- Passage text was assessed separately as direct support, context only, or not
+  relevant. Context can support a boundary or an alternative activity; it cannot
+  establish a requested guarantee or individual treatment. Original positive
+  pools were not edited to improve results. Both label types are project editorial
+  judgements, not independent or professional clinical validation.
+
+## Development trade-offs
+
+There are 27 positive cases and five cases without support for the requested
+claim or unrelated topic. A positive-pool hit and a direct-support judgement are
+separate measurements because the original pools are incomplete.
+
+| Cutoff | Cases with accepted positive-pool hit | Cases with accepted direct support | Unsupported requests admitting a neighbour | Not-relevant passages / all accepted |
+| --- | --- | --- | --- | --- |
+| 0.40 | 24/27 | 25/27 | 2/5 | 24/78 |
+| 0.45 | 22/27 | 23/27 | 2/5 | 15/56 |
+| **0.50** | **18/27** | **19/27** | **1/5** | **9/41** |
+| 0.55 | 17/27 | 17/27 | 0/5 | 5/33 |
+| 0.60 | 10/27 | 13/27 | 0/5 | 1/15 |
+| 0.65 | 7/27 | 7/27 | 0/5 | 0/8 |
+
+No tested cutoff improves every measure. Lower values recover useful passages but
+also admit more unrelated material and unsupported exact-outcome requests. Higher
+values remove useful support. The existing 0.50 compromise was retained at
+09:20:19 UTC before the fresh final retrieval, without claiming it is optimal.
+Safety, topic/age checks and normal in-scope answers remain separate.
+
+The mealtime-communication reference scores 0.4094; the changing-clothes reference
+scores 0.6210. A plain feeding statement ranks reflux above useful milk-feeding
+and conversation passages although no symptom was reported. Newborn turn-taking
+and loss-of-ability references are absent from the top three. The guarantee case
+admits language-activity context at 0.5438, which does not establish fifty words
+next week. A single similarity cutoff cannot repair these ranking/claim-support
+errors. Existing application care-reference supplementation is not counted as a
+raw vector hit or evaluated as a generated answer here.
+
+## Fresh final results at the fixed cutoff
+
+The ten final questions and their positive pools were frozen before any retrieval
+in this study. Their results did not guide threshold, content or ranking changes.
+All three unsupported/unrelated cases were rejected by the score gate. Six of
+seven positive cases retrieved a frozen-pool hit, five retained such a hit after
+the gate, and four retained direct support on passage-text review. These are not
+answer-accuracy percentages. All 126 returned IDs were age eligible against the
+verified local inventory; zero observed age leaks does not prove universal safety.
+
+The frustration-after-play case returns play context instead of the labelled
+emotion guidance. The exact socks-changing reference is rejected at 0.4423.
+The readiness-for-solids case retrieves general feeding and hunger-cue passages,
+not the requested developmental readiness signs: a frozen-pool hit is therefore
+not sufficient evidence of a correct answer. Accepted final passages comprise
+seven direct, four context-only and five not-relevant selections. Raw retrieval
+averaged 2,177.3 ms on the final set, including an 11,998.9 ms outlier; this excludes
+generation and is not an end-to-end chat latency measurement.
+
+## Reproduction
+
+Use the existing evaluator; no new evaluation framework is required. These calls
+query public-source test messages, not account chats, and do not call Gemini or
+write to the Qdrant collection. Keep the original capture unchanged. Final cases
+are now inspected and must not become an untouched set for later tuning.
+
+```powershell
+.\venv\Scripts\python.exe -m scripts.evaluate_retrieval --queries data/evaluation/reference-calibration-queries.jsonl --split development --corpus data/processed/everyday-release-v4/passages.jsonl --collection caregiver_guidance_everyday_v4 --output "$env:TEMP/reference-calibration-development.json"
+.\venv\Scripts\python.exe -m scripts.inspect_relevance_scores --results "$env:TEMP/reference-calibration-development.json" --compare 0.40 0.45 0.50 0.55 0.60 0.65
+```
+
+Use `--split held_out` with a different output path only to reproduce the fixed
+cutoff result, not to select a cutoff. Semantic ranking/claim-support limitations
+remain visible in the capture; this calibration does not resolve them or establish
+comprehensive baby-care coverage.
+
+---
+
 # Current baby-care coverage review - 30 October 2026
 
 Active release: `caregiver_guidance_everyday_v4`, 216 passages, 45 manifest source
