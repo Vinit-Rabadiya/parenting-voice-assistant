@@ -9,10 +9,15 @@ vi.mock("../../frontend/src/services/firebase", () => ({ auth: { currentUser: nu
 const answer = { answer: "Talk gently with bébé.", status: "answered", safety: "not_flagged", child_age_months: 6,
   processing_seconds: 2, answer_basis: "general_information", citations: [], conversation_id: "chat-1", message_id: "answer-1" };
 const frame = (type, data) => `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
-function response(wire) {
+function response(wire, chunkSize = 1) {
   const bytes = new TextEncoder().encode(wire);
   return { ok: true, headers: new Headers({ "Content-Type": "text/event-stream" }), body: new ReadableStream({
-    start(controller) { for (const byte of bytes) controller.enqueue(Uint8Array.of(byte)); controller.close(); },
+    start(controller) {
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        controller.enqueue(bytes.subarray(offset, offset + chunkSize));
+      }
+      controller.close();
+    },
   }) };
 }
 beforeEach(() => { auth.currentUser = { getIdToken: vi.fn().mockResolvedValue("token") }; });
@@ -40,9 +45,25 @@ it("delivers a reset between previews when the server switches providers", async
   expect(seen.map(event => event.type)).toEqual(["delta", "reset", "delta"]);
 });
 
-it("rejects malformed events and oversized frames", async () => {
+it("rejects malformed events", async () => {
   await expect(readCoachingStream(response("event: delta\ndata: not-json\n\n"))).rejects.toThrow();
-  await expect(readCoachingStream(response(frame("delta", { text: "x".repeat(65536) })))).rejects.toThrow("interrupted");
+});
+
+it("accepts a frame at the buffer limit", async () => {
+  const wire = ":" + "x".repeat(65533) + "\n\n" + frame("done", { response: answer });
+  expect(await readCoachingStream(response(wire, 1024))).toEqual(answer);
+});
+
+it.each([1024, 4096])("rejects an oversized frame in %i-byte chunks before a valid final answer", async (chunkSize) => {
+  // A heartbeat has no answer text, so only the frame-size guard should reject
+  // it. The final event also prevents EOF rejection from hiding a missing guard.
+  const wire = ":" + "x".repeat(65536) + "\n\n" + frame("done", { response: answer });
+  await expect(readCoachingStream(response(wire, chunkSize))).rejects.toThrow("interrupted");
+});
+
+it("rejects oversized answer text within the frame limit", async () => {
+  const wire = frame("delta", { text: "x".repeat(16001) }) + frame("done", { response: answer });
+  await expect(readCoachingStream(response(wire, 1024))).rejects.toThrow("interrupted");
 });
 
 it("requests one stream and returns only its validated final response", async () => {
