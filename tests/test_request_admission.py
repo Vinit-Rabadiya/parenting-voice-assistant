@@ -206,7 +206,7 @@ async def test_disconnect_keeps_actual_provider_capacity_reserved_until_worker_f
     async def endpoint(request: Request):
         async def operation(output):
             return await run_processing_worker(request, "synthetic-user", blocking_provider)
-        return CoachingStream(request).response(operation)
+        return await CoachingStream(request).response(operation)
 
     delivered = False
 

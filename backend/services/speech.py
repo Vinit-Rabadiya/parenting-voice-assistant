@@ -15,8 +15,9 @@ logger = logging.getLogger("uvicorn.error")
 
 
 class SpeechService:
-    def __init__(self, model_name: str) -> None:
+    def __init__(self, model_name: str, *, initial_prompt: str | None = None) -> None:
         self._model_name = model_name
+        self._prompt_options = {"initial_prompt": initial_prompt} if initial_prompt else {}
         cpu_threads = min(4, os.cpu_count() or 1)
         # model loading happens when the service is created, before individual transcriptions.
         try:
@@ -53,6 +54,7 @@ class SpeechService:
                 best_of=1,
                 condition_on_previous_text=False,
                 vad_filter=True,
+                **self._prompt_options,
             )
 
             # reading the segments runs inference and collects the words.

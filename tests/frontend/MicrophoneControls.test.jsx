@@ -49,9 +49,12 @@ it("passes compact-mode transcription to the message field without a second text
   const onTranscriptChange = vi.fn();
   transcribeAudio.mockResolvedValue({ text: "I am feeding my baby.", audio_seconds: 1, processing_seconds: 0.2 });
   microphone.recording = { wavBlob: new Blob(["wav"]), chunks: [], sampleRate: 16000 };
-  render(<MicrophoneControls compact onTranscriptChange={onTranscriptChange} />);
+  const view = render(<MicrophoneControls compact onTranscriptChange={onTranscriptChange} />);
   await waitFor(() => expect(onTranscriptChange).toHaveBeenCalledWith("I am feeding my baby."));
   expect(screen.queryByRole("textbox")).toBeNull();
+  const updatedHandler = vi.fn();
+  view.rerender(<MicrophoneControls compact onTranscriptChange={updatedHandler} />);
+  expect(updatedHandler).not.toHaveBeenCalled();
 });
 
 // the actual component and request hook connect a completed wav to editable text.

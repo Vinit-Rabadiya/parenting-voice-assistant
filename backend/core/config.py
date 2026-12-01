@@ -51,6 +51,7 @@ class Settings:
     # Provisional cutoff from recorded development examples; not a confidence percentage.
     RETRIEVAL_MIN_SCORE: float = float(os.getenv("RETRIEVAL_MIN_SCORE", "0.50"))
     KENYA_VACCINATION_SCHEDULE_ENABLED: bool = boolean_setting("KENYA_VACCINATION_SCHEDULE_ENABLED", "true")
+    COACHING_DAILY_TURN_LIMIT: int = int(os.getenv("COACHING_DAILY_TURN_LIMIT", "0"))
 
 
     GEMINI_API_KEY: str | None = os.getenv("GEMINI_API_KEY")
@@ -113,6 +114,8 @@ class Settings:
 
     def validate_coaching(self) -> None:
         """Check local generation settings without contacting the provider."""
+        if type(self.COACHING_DAILY_TURN_LIMIT) is not int or self.COACHING_DAILY_TURN_LIMIT < 0:
+            raise ValueError("COACHING_DAILY_TURN_LIMIT must be zero or a positive integer.")
         if (type(self.QDRANT_WARMUP_TIMEOUT_SECONDS) not in (int, float)
                 or not 0 < self.QDRANT_WARMUP_TIMEOUT_SECONDS <= 30):
             raise ValueError("QDRANT_WARMUP_TIMEOUT_SECONDS must be greater than zero and at most 30.")

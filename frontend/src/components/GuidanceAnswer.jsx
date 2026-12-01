@@ -4,7 +4,7 @@ import useGuidanceAudio from "../hooks/useGuidanceAudio";
 import GuidanceText from "./GuidanceText";
 
 function GuidanceAnswer({ message, childName, conversationId, allowFeedback = true, fresh = false, automaticPlayback = true,
-  active = true, pending = false }) {
+  active = true, pending = false, playbackButtonRef }) {
   const headingId = useId();
   const commentId = useId();
   const ratingId = useId();
@@ -63,7 +63,7 @@ function GuidanceAnswer({ message, childName, conversationId, allowFeedback = tr
         : result.status === "no_evidence" ? "No suitable guidance found" : `Guidance for ${childName}`}</h2>
       <GuidanceText text={result.answer} />
       {!pending && <p className="guidance-meta">Response time: {result.processing_seconds.toFixed(2)} seconds.</p>}
-      <div className="answer-actions"><button type="button" disabled={!active || pending} aria-label={audioBusy ? "Stop audio" : "Listen"}
+      <div className="answer-actions"><button type="button" ref={playbackButtonRef} disabled={!active || pending} aria-label={audioBusy ? "Stop audio" : "Listen"}
         onClick={() => { if (audioBusy) audio.stop(); else audio.play(); }}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
           {audioBusy ? <rect x="6" y="6" width="12" height="12" rx="1" /> : <path d="M7 4v16l14-8z" />}

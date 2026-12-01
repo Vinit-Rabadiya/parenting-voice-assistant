@@ -292,7 +292,7 @@ def test_stream_capture_includes_body_and_save_stages_after_headers(tmp_path):
             await anyio.sleep(.01)
             record_request_stage("interaction_save", .001)
             return SimpleNamespace(model_dump=lambda **kwargs: {"answer": "PRIVATE_ANSWER"})
-        return CoachingStream(request).response(operation)
+        return await CoachingStream(request).response(operation)
 
     (tmp_path / "capture-next-coach-timing").write_text(json.dumps({"server_port": 8000}))
     with TestClient(app, base_url="http://testserver:8000") as client:

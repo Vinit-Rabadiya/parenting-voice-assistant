@@ -1,6 +1,7 @@
 """Firestore access scoped to one authenticated caregiver at a time."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from math import ceil
 from uuid import uuid4
 
 from firebase_admin import firestore
@@ -62,6 +63,27 @@ class CaregiverDataService:
     def get_consent(self, uid: str) -> dict:
         document = self.client.collection("users").document(uid).get()
         return (document.to_dict() or {}) if self._active(document) else {}
+
+    def reserve_coaching_turn(self, uid: str, daily_limit: int) -> int | None:
+        """Reserve one turn or return seconds until the next Nairobi midnight."""
+        account = self._account(uid)
+
+        @firestore.transactional
+        def reserve(transaction):
+            snapshot = account.get(transaction=transaction, field_paths=("deleting", "coaching_daily_counter"))
+            if not self._active(snapshot):
+                raise ValueError("The caregiver account cannot accept coaching requests.")
+            now = datetime.now(timezone(timedelta(hours=3)))
+            day = now.date().isoformat()
+            record = snapshot.to_dict().get("coaching_daily_counter", {})
+            count = record["turns"] if record.get("date") == day else 0
+            if count >= daily_limit:
+                reset = datetime.combine(now.date() + timedelta(days=1), time.min, tzinfo=now.tzinfo)
+                return max(1, ceil((reset - now).total_seconds()))
+            transaction.update(account, {"coaching_daily_counter": {"date": day, "turns": count + 1}})
+            return None
+
+        return reserve(self.client.transaction())
 
     def save_consent(self, uid: str, version: str) -> datetime:
         document = self.client.collection("users").document(uid)

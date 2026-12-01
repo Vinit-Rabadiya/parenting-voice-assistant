@@ -8,14 +8,18 @@
 deployment is suitable for real caregiver data. The operating guidance below
 treats the demonstration as **fictional test profiles and non-personal example
 messages only** until a reviewed pilot configuration is recorded. The running
-container's flags, provider accounts, billing and deployed commit have not been
-verified during this documentation update.
+container's confirmation flags were checked on 1 December 2026. Groq is the
+primary provider with Gemini failover, and both use non-personal testing flags.
+Provider account terms and billing remain to be verified for a pilot.
 
 | Mode | Permitted use under this project guidance | Provider confirmations |
 | --- | --- | --- |
 | Local development | Fictional profiles and messages; private credentials remain outside source control | `APP_ENV=development` does not enforce production confirmation checks; health-note sharing still has its own gate |
 | Hosted demonstration | Controlled testing with fictional child profiles, notes, current questions and earlier chat context | For each enabled provider, use its non-personal-testing confirmation only after checking all supplied content |
 | Real-caregiver pilot | Only after reviewing the actual provider account, processing arrangements, notices, retention and access controls | Confirm Gemini paid-service processing or Groq data terms for every enabled provider; do not use a non-personal-test assertion for real personal data |
+
+See the [pilot impact assessment draft](pilot-impact-assessment.md) and
+[operations monitoring](operations-monitoring.md) for the remaining checks.
 
 The demo still uses Firebase for tester sign-in. The non-personal confirmation
 applies to model-request content; it does not anonymize an email address, account,

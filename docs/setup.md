@@ -102,6 +102,10 @@ For verification, `npm.cmd run lint` runs only Python/frontend lint and
 `npm.cmd test` runs only Python/frontend tests. `npm.cmd run check` retains the
 full lint, test, and frontend-build sequence used by the pre-push hook.
 
+`COACHING_DAILY_TURN_LIMIT` defaults to `0`. Use `20` when running a bounded
+demonstration. See [coaching requests and streaming](streaming.md) for the reset,
+retry and provider-failover behavior.
+
 Gemini Flash Lite is the default coaching model in single-provider mode. If it returns a quota error (429),
 the backend tries the fallback once with identical context and references.
 Leave `GEMINI_FALLBACK_MODEL` empty to disable fallback. Each model receives one

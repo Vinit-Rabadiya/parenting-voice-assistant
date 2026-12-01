@@ -29,7 +29,7 @@ TIMED_ROUTES = {prefix + path for prefix in ("", "/api", "/api/v1")
 COACH_ROUTES = {prefix + "/coach" for prefix in ("", "/api", "/api/v1")}
 TIMING_STAGES = (
     "token_verification", "account_security", "consent", "coaching_documents", "caregiver_safety",
-    "profile_lookup", "conversation_context", "input_safety", "language_safety", "context_safety",
+    "profile_lookup", "conversation_context", "input_safety", "language_safety", "context_safety", "daily_turn_limit",
     "conversation_start", "retrieval", "evidence_selection",
     "generation", "generation_first_token", "first_answer", "response_safety", "interaction_save",
 )

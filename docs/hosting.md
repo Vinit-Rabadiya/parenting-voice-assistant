@@ -113,6 +113,28 @@ requires its HTTPS, host, proxy, provider terms and runtime secret configuration
 to be completed before enabling Azure deployment. Existing production validation
 still applies. Workflow validation alone does not verify a hosted deployment.
 
+### Defence rehearsal
+
+Use a synthetic test account and fictional child profile. Check the deployed
+revision and public readiness, record an English question, review its transcript,
+send it, play the answer and open a source. Reopen the chat to verify history.
+Capture a fallback clip with audible playback using the same fictional data.
+Measure cold readiness from an intentional rehearsal start. For the warm browser
+workflow, log the time from Stop to transcript, Send to answer and answer to
+first audio. Include the edit and confirmation time in the end-to-end observation.
+Use the same browser and device for repeat trials and report median and p90.
+The single-replica configuration can serve one transcription at a time.
+See [operations monitoring](operations-monitoring.md) for aggregate checks.
+
+Use browser playback for the rehearsal. It reuses the device's installed voice
+and adds no speech model or synthesis demand to the Azure worker. Piper and
+Kokoro are candidates for a local comparison if the browser voice is
+unintelligible or inconsistent on target devices. Either adds a voice/model
+package and, if hosted, CPU and memory demand. Compare pronunciation of local
+terms, first-audio latency and voice/model licence before selecting a backend
+engine. [Piper project](https://github.com/OHF-Voice/piper1-gpl) ·
+[Kokoro model](https://huggingface.co/hexgrad/Kokoro-82M)
+
 The v0.2.0 hosting record names `littlecare-app` in `parenting-voice-rg`, with
 `littlecare-standard-env` in Switzerland North. That record describes image
 publishing with Azure updates awaiting configuration. Current workflow variables,

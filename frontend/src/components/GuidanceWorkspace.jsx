@@ -11,6 +11,13 @@ import { getConversation } from "../services/caregiving";
 import { readConversationLocation, setConversationLocation } from "../services/conversationLocation";
 import VaccineLearningButton from "./VaccineLearningButton";
 
+const voiceActions = new Map([
+  ["open emergency contacts", "emergency"],
+  ["show my conversations", "history"],
+  ["read that answer aloud", "read"],
+  ["stop reading", "stop"],
+]);
+
 function ConversationListItem({ conversation, active, disabled, onOpen, onDelete, workspaceActive }) {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [optionsPosition, setOptionsPosition] = useState({ top: 0, left: 0 });
@@ -79,7 +86,7 @@ function ConversationListItem({ conversation, active, disabled, onOpen, onDelete
 }
 
 function ConversationWorkspace({ child, userId, onBusyChange, profileControls, readOnly = false, isActive, visible = true,
-  onNavigate, register, initialConversation }) {
+  onNavigate, register, initialConversation, onOpenEmergency }) {
   const inputId = useId();
   const routineId = useId();
   const sidebarId = useId();
@@ -94,11 +101,15 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
   const [question, setQuestion] = useState("");
   const [routine, setRoutine] = useState("");
   const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceActionStatus, setVoiceActionStatus] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [vaccinesOpen, setVaccinesOpen] = useState(false);
   const threadRef = useRef(null);
   const lastScrollTarget = useRef(null);
   const composerRef = useRef(null);
+  const playbackButtonRef = useRef(null);
+  const requestedPlayback = useRef(false);
+  const playbackMessage = chat.messages.findLast(message => message.role === "assistant" && !message.pending);
   const lastMessageId = chat.messages.at(-1)?.id;
   useEffect(() => {
     const thread = threadRef.current;
@@ -119,6 +130,13 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
     input.style.height = "auto";
     input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
   }, [question]);
+  useEffect(() => {
+    if (!isActive) requestedPlayback.current = false;
+    if (voiceBusy || !requestedPlayback.current) return;
+    requestedPlayback.current = false;
+    const button = playbackButtonRef.current;
+    if (button && !button.disabled && button.getAttribute("aria-label") === "Listen") button.click();
+  }, [isActive, voiceActionStatus, voiceBusy]);
 
   async function submit(event) {
     event.preventDefault();
@@ -127,6 +145,33 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
     const message = question.trim();
     setQuestion("");
     await chat.submit(message, routine, "KE");
+  }
+
+  function handleTranscript(text) {
+    if (!isActive || readOnly) return;
+    const phrase = text.trim().toLowerCase().replace(/[.!]$/, "").trim();
+    const action = voiceActions.get(phrase);
+    if (action === "emergency" && onOpenEmergency) {
+      onOpenEmergency();
+      setVoiceActionStatus("Emergency contacts opened.");
+    } else if (action === "history") {
+      setSidebarOpen(true);
+      setVoiceActionStatus("Conversation history opened.");
+    } else if (action === "read") {
+      if (playbackMessage) {
+        requestedPlayback.current = true;
+        setVoiceActionStatus("Reading the latest reply.");
+      } else {
+        setVoiceActionStatus("There is no reply to read yet.");
+      }
+    } else if (action === "stop") {
+      requestedPlayback.current = false;
+      stopGuidanceAudio();
+      setVoiceActionStatus("Audio stopped.");
+    } else {
+      setQuestion(text);
+      setVoiceActionStatus("");
+    }
   }
 
   return <div className={`chat-shell${sidebarOpen ? " chat-shell--history-open" : ""}`} hidden={!visible}>
@@ -175,6 +220,7 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
               {message.delivery === "unconfirmed" && <small>Reopen this conversation to check for a reply before sending again.</small>}
             </article>
           : <GuidanceAnswer key={message.id} message={message} childName={child.name} allowFeedback={!readOnly}
+              playbackButtonRef={message.id === playbackMessage?.id ? playbackButtonRef : undefined}
               pending={message.pending === true}
               fresh={message.id === chat.newAnswerId} automaticPlayback={automatic} active={isActive && !vaccinesOpen && !chat.generating && !voiceBusy}
               conversationId={message.conversation_id === null ? null : chat.conversationId} />)}
@@ -202,7 +248,7 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
             </div>
           </details>
           <div className="composer-actions">
-            {isActive && !vaccinesOpen && <MicrophoneControls key={chat.conversationId || "new-chat"} compact onTranscriptChange={setQuestion}
+            {isActive && !vaccinesOpen && <MicrophoneControls key={chat.conversationId || "new-chat"} compact onTranscriptChange={handleTranscript}
               onCaptureStateChange={setVoiceBusy} disabled={chat.busy} />}
             {chat.generating ? <button type="button" className="send-message" aria-label="Stop waiting" title="Stop waiting" onClick={chat.cancelGeneration}>
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
@@ -212,7 +258,7 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
           </div>
           <p className="composer-help" aria-live="polite">{voiceBusy
             ? "Voice input in progress. Your words will appear here for review."
-            : "Record up to 30 seconds. Review and edit your words here before sending."}</p>
+            : voiceActionStatus || "Record up to 30 seconds. Review and edit your words here before sending."}</p>
         </form>
         {chat.error && <><p role="alert">{chat.error}</p>
           {chat.conversationId && <button type="button" disabled={chat.busy || voiceBusy}
@@ -227,7 +273,7 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
   </div>;
 }
 
-function Workspace({ processingAllowed, isActive, userId, initialChildren }) {
+function Workspace({ processingAllowed, isActive, userId, initialChildren, onOpenEmergency }) {
   const [knownChildren, setKnownChildren] = useState(initialChildren);
   const [reuseProfiles, setReuseProfiles] = useState(true);
   const rememberProfiles = useCallback((items) => {
@@ -355,6 +401,7 @@ function Workspace({ processingAllowed, isActive, userId, initialChildren }) {
     </section>}
     {child ? (knownChildren || [child]).filter((item) => visited.includes(item.id)).map((item) =>
       <ConversationWorkspace key={item.id} child={item.id === child.id ? child : item} userId={userId}
+        onOpenEmergency={onOpenEmergency}
         onNavigate={navigate} register={register} initialConversation={initialConversation?.child_id === item.id ? initialConversation : undefined}
         onBusyChange={setBusy} profileControls={item.id === child.id ? profileControls : null}
         readOnly={!processingAllowed} visible={item.id === child.id && !routeStatus} isActive={isActive && item.id === child.id && !routeStatus} />)
@@ -362,7 +409,7 @@ function Workspace({ processingAllowed, isActive, userId, initialChildren }) {
   </div>;
 }
 
-export default function GuidanceWorkspace({ isActive = true, userId, startup }) {
+export default function GuidanceWorkspace({ isActive = true, userId, startup, onOpenEmergency }) {
   return <PrivacyConsent initialNotice={startup?.consent}>{(allowed, reuseInitialData) => <Workspace key={String(allowed)} processingAllowed={allowed} isActive={isActive} userId={userId}
-    initialChildren={reuseInitialData ? startup?.children : undefined} />}</PrivacyConsent>;
+    onOpenEmergency={onOpenEmergency} initialChildren={reuseInitialData ? startup?.children : undefined} />}</PrivacyConsent>;
 }

@@ -134,6 +134,8 @@ Independent qualified review of the advice has not yet been completed. See the
 | [Deployment](docs/deployment.md) | Demo/pilot modes, containers, hosting and provider confirmations |
 | [Hosting](docs/hosting.md) | Container verification, Azure workflows and domain operation |
 | [Evaluation](docs/evaluation.md) | Recorded evidence, speech status and remaining validation |
+| [Experiments](docs/experiments.md) | Reproducibility, historical records and evaluation metadata |
+| [Sofia integration](docs/sofia-integration.md) | Profile, age, retrieval and safety mapping for the project write-up |
 | [Troubleshooting](docs/troubleshooting.md) | Common setup and runtime problems |
 
 [Source preparation](data/README.md), [speech evaluation](eval/stt/README.md),

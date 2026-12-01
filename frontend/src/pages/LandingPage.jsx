@@ -3,7 +3,7 @@ import GuidanceWorkspace from "../components/GuidanceWorkspace";
 import "./LandingPage.css";
 
 // arrange the landing screen while hooks own recording and network behavior.
-export default function LandingPage({ isAuthenticated, userId, accountAccess, onLogin, onSignup, isActive = true }) {
+export default function LandingPage({ isAuthenticated, userId, accountAccess, onLogin, onSignup, onOpenEmergency, isActive = true }) {
   if (!isAuthenticated) {
     return <div className="landing-page landing-page--guest">
       <div className="guest-hero">
@@ -51,7 +51,8 @@ export default function LandingPage({ isAuthenticated, userId, accountAccess, on
             </p>
           )}
           {/* a changed user key clears private child and question state from the prior account. */}
-          {accountAccess?.verified && <GuidanceWorkspace key={`guidance-${userId}`} userId={userId} isActive={isActive} startup={accountAccess.startup} />}
+          {accountAccess?.verified && <GuidanceWorkspace key={`guidance-${userId}`} userId={userId} isActive={isActive}
+            startup={accountAccess.startup} onOpenEmergency={onOpenEmergency} />}
         </div>
     </div>
   );

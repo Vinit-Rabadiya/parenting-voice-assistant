@@ -1,7 +1,7 @@
 // connects the recording and transcription hooks to the controls shown on the landing page.
 import useMicrophone from "../hooks/useMicrophone";
 import useTranscription from "../hooks/useTranscription";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import MicrophoneButton from "./MicrophoneButton";
 import "./MicrophoneControls.css";
 import { stopGuidanceAudio } from "../hooks/useGuidanceAudio";
@@ -13,10 +13,13 @@ export default function MicrophoneControls({ onTranscriptChange, compact = false
   const [dismissedFeedback, setDismissedFeedback] = useState(null);
   // a finished recording passes from the microphone hook into the transcription hook.
   const transcription = useTranscription(recording);
+  const delivered = useRef(null);
 
   useEffect(() => {
-    if (transcription.status === "success") onTranscriptChange?.(transcription.text);
-  }, [onTranscriptChange, transcription.status, transcription.text]);
+    if (transcription.status !== "success" || delivered.current === transcription.source) return;
+    delivered.current = transcription.source;
+    onTranscriptChange?.(transcription.text);
+  }, [onTranscriptChange, transcription.source, transcription.status, transcription.text]);
   const capturing = status !== "idle";
   const transcribing = transcription.status === "transcribing";
   const recordingNow = status === "recording";
@@ -51,7 +54,7 @@ export default function MicrophoneControls({ onTranscriptChange, compact = false
   const transcriptionMessages = {
     transcribing: "Transcribing… Your microphone is off.",
     success: transcription.text.trim()
-      ? "Transcription complete. Review and edit your message before sending."
+      ? (compact ? "Transcription complete." : "Transcription complete. Review and edit your message before sending.")
       : "No words to display. If speech was not recognized, try speaking closer to the microphone.",
     error: "Transcription did not complete.",
     cancelled: "Transcription cancelled. You can retry or start a new recording.",
