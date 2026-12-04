@@ -2,16 +2,23 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import GuidanceWorkspace from "../../frontend/src/components/GuidanceWorkspace";
 import { deleteConversation, getConversation, listConversations, requestCoaching } from "../../frontend/src/services/caregiving";
-const { consentState, recording } = vi.hoisted(() => ({ consentState: { allowed: true }, recording: { text: "" } }));
+const { consentState, recording } = vi.hoisted(() => ({
+  consentState: { allowed: true, reuseInitialData: false },
+  recording: { text: "", deferPlayback: false },
+}));
 
 vi.mock("../../frontend/src/services/caregiving", () => ({
   requestCoaching: vi.fn(), sendFeedback: vi.fn(),
   getConversation: vi.fn(), listConversations: vi.fn(), deleteConversation: vi.fn(),
 }));
 vi.mock("../../frontend/src/components/MicrophoneControls", () => ({
-  default: ({ onTranscriptChange, compact }) => <button type="button" onClick={() => onTranscriptChange(recording.text)}>
-    {compact ? "Record into message" : "Record transcript"}
-  </button>,
+  default: ({ onTranscriptChange, onCaptureStateChange, compact }) => <>
+    <button type="button" onClick={() => {
+      if (recording.deferPlayback) onCaptureStateChange(true);
+      onTranscriptChange(recording.text);
+    }}>{compact ? "Record into message" : "Record transcript"}</button>
+    {recording.deferPlayback && <button type="button" onClick={() => onCaptureStateChange(false)}>Finish transcription</button>}
+  </>,
 }));
 vi.mock("../../frontend/src/components/ChildProfiles", () => ({
   default: ({ onSelect }) => <button onClick={() => onSelect({
@@ -20,13 +27,17 @@ vi.mock("../../frontend/src/components/ChildProfiles", () => ({
 }));
 
 // Workspace behaviour is tested with prior consent; PrivacyConsent has its own tests.
-vi.mock("../../frontend/src/components/PrivacyConsent", () => ({ default: ({ children }) => children(consentState.allowed) }));
+vi.mock("../../frontend/src/components/PrivacyConsent", () => ({
+  default: ({ children }) => children(consentState.allowed, consentState.reuseInitialData),
+}));
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
   vi.resetAllMocks();
   consentState.allowed = true;
+  consentState.reuseInitialData = false;
   recording.text = "I am feeding my baby.";
+  recording.deferPlayback = false;
   listConversations.mockResolvedValue([]);
   vi.stubGlobal("SpeechSynthesisUtterance", function (text) { this.text = text; });
   vi.stubGlobal("speechSynthesis", { cancel: vi.fn(), speak: vi.fn() });
@@ -52,6 +63,11 @@ it("opens only allowlisted voice actions without submitting coaching or replacin
   recording.text = "Show my conversations.";
   fireEvent.click(mic);
   expect(screen.getByRole("button", { name: "History" }).getAttribute("aria-expanded")).toBe("true");
+  fireEvent.change(question, { target: { value: "Edited draft" } });
+  expect(screen.queryByText("Conversation history opened.")).toBeNull();
+  recording.text = '"Open emergency contacts."';
+  fireEvent.click(mic);
+  expect(question.value).toBe(recording.text);
   recording.text = "How do I open emergency contacts? My baby is choking.";
   fireEvent.click(mic);
   expect(question.value).toBe(recording.text);
@@ -72,9 +88,41 @@ it("reads the latest reply with a voice shortcut even when autoplay is off", asy
   recording.text = "Read that answer aloud.";
   fireEvent.click(screen.getByRole("button", { name: "Record into message" }));
   await waitFor(() => expect(window.speechSynthesis.speak).toHaveBeenCalledTimes(1));
-  expect(window.speechSynthesis.speak.mock.calls[0][0].text).toBe("Talk softly.");
+  const firstPlayback = window.speechSynthesis.speak.mock.calls[0][0];
+  expect(firstPlayback.text).toBe("Talk softly.");
+  act(() => firstPlayback.onend());
+  fireEvent.click(screen.getByRole("button", { name: "Record into message" }));
+  await waitFor(() => expect(window.speechSynthesis.speak).toHaveBeenCalledTimes(2));
   expect(requestCoaching).toHaveBeenCalledTimes(1);
   localStorage.removeItem("guidance-autoplay:v1:voice-test");
+});
+
+it("drops a pending voice playback request when navigating to another conversation", async () => {
+  consentState.reuseInitialData = true;
+  recording.text = "Read that answer aloud.";
+  recording.deferPlayback = true;
+  window.history.replaceState(null, "", "/chat/first-voice-chat");
+  getConversation.mockImplementation(async id => ({
+    id, child_id: "test-child",
+    messages: [{ id: `${id}-answer`, role: "assistant", text: `Saved reply for ${id}.` }],
+  }));
+
+  render(<GuidanceWorkspace startup={{ children: [{
+    id: "test-child", name: "Test child", age_label: "6 months", in_scope: true,
+  }] }} />);
+  await screen.findByText("Saved reply for first-voice-chat.");
+  fireEvent.click(screen.getByRole("button", { name: "Record into message" }));
+  expect(window.speechSynthesis.speak).not.toHaveBeenCalled();
+
+  act(() => {
+    window.history.pushState(null, "", "/chat/second-voice-chat");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await screen.findByText("Saved reply for second-voice-chat.");
+  fireEvent.click(screen.getByRole("button", { name: "Finish transcription" }));
+  expect(window.speechSynthesis.speak).not.toHaveBeenCalled();
+  expect(screen.queryByText("Reading the latest reply.")).toBeNull();
+  expect(requestCoaching).not.toHaveBeenCalled();
 });
 
 it("replaces a limited provider preview without mixing it into the backup answer", async () => {
