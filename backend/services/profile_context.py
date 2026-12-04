@@ -13,7 +13,7 @@ class ReplyProfileContext(BaseModel):
 
 
 def health_context_available() -> bool:
-    # Non-personal test notes use the same context path without changing billing.
+    # Local testing can exercise the same context path with fictional notes.
     return settings.provider_data_allowed
 
 

@@ -13,6 +13,8 @@ def production_settings(**changes):
     value = Settings()
     value.APP_ENV = "production"
     value.ALLOWED_HOSTS = ["api.example.test"]
+    value.COACHING_PROVIDER = "gemini"
+    value.COACHING_PROVIDER_FAILOVER = False
     value.GEMINI_PAID_SERVICES_CONFIRMED = True
     value.GEMINI_NONPERSONAL_TESTING_CONFIRMED = False
     for key, item in changes.items():
@@ -36,17 +38,19 @@ def test_explicit_production_settings_are_accepted():
     production_settings().validate_deployment()
 
 
-def test_production_accepts_confirmed_nonpersonal_testing_without_paid_confirmation():
-    production_settings(GEMINI_PAID_SERVICES_CONFIRMED=False,
-                        GEMINI_NONPERSONAL_TESTING_CONFIRMED=True).validate_deployment()
+@pytest.mark.parametrize("provider,terms_flag,testing_flag", [
+    ("gemini", "GEMINI_PAID_SERVICES_CONFIRMED", "GEMINI_NONPERSONAL_TESTING_CONFIRMED"),
+    ("groq", "GROQ_DATA_TERMS_CONFIRMED", "GROQ_NONPERSONAL_TESTING_CONFIRMED"),
+])
+def test_nonpersonal_testing_confirmation_is_development_only(provider, terms_flag, testing_flag):
+    value = production_settings(COACHING_PROVIDER=provider, **{terms_flag: False, testing_flag: True})
+    assert value.provider_data_allowed is False
+    with pytest.raises(ValueError, match="data terms for the selected provider"):
+        value.validate_deployment()
 
-
-@pytest.mark.parametrize("hosts", [[], ["*"], ["https://api.example.test"]])
-def test_nonpersonal_testing_still_requires_production_host_restrictions(hosts):
-    with pytest.raises(ValueError, match="ALLOWED_HOSTS"):
-        production_settings(GEMINI_PAID_SERVICES_CONFIRMED=False,
-                            GEMINI_NONPERSONAL_TESTING_CONFIRMED=True,
-                            ALLOWED_HOSTS=hosts).validate_deployment()
+    value.APP_ENV = "development"
+    value.validate_deployment()
+    assert value.provider_data_allowed is True
 
 
 def test_development_remains_available_without_paid_service_confirmation():
@@ -64,8 +68,10 @@ async def test_invalid_production_configuration_stops_before_firebase_initializa
 
     monkeypatch.setattr(settings, "APP_ENV", "production")
     monkeypatch.setattr(settings, "ALLOWED_HOSTS", ["api.example.test"])
+    monkeypatch.setattr(settings, "COACHING_PROVIDER", "gemini")
+    monkeypatch.setattr(settings, "COACHING_PROVIDER_FAILOVER", False)
     monkeypatch.setattr(settings, "GEMINI_PAID_SERVICES_CONFIRMED", False)
-    monkeypatch.setattr(settings, "GEMINI_NONPERSONAL_TESTING_CONFIRMED", False)
+    monkeypatch.setattr(settings, "GEMINI_NONPERSONAL_TESTING_CONFIRMED", True)
     initialize = Mock()
     monkeypatch.setattr("backend.main.initialize_firebase", initialize)
     with pytest.raises(ValueError, match="data terms for the selected provider"):

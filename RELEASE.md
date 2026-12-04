@@ -55,9 +55,9 @@ provider accounts, billing, backup settings and deployed commit were not verifie
 in this documentation update.
 
 - **Demo:** use fictional child profiles, notes and non-personal example messages,
-  including earlier chat context. A provider's non-personal-testing flag records
-  the operator's assertion; it does not anonymize input or prevent real details
-  from being entered.
+  including earlier chat context. Hosted demos require confirmed data terms for
+  every enabled generation provider. Local development can use the test flags
+  when exercising fictional health-note context.
 - **Pilot:** review the actual provider account and processing arrangements before
   accepting real caregiver data. Confirm Gemini paid-service processing or Groq
   data terms as applicable, independently for every enabled failover provider.
@@ -101,8 +101,8 @@ change is introduced by this offline evaluator.
   are not a complete or clinically validated emergency assessment.
 - Versioned consent and ownership checks protect access to saved data. Enabled
   profile context and submitted text are processed by external services as described
-  in the privacy notice. Free-tier model processing is configured only for confirmed
-  non-personal testing; deployment does not remove provider data-handling conditions.
+  in the privacy notice. Keep free-tier testing with fictional inputs in local
+  development.
 - Ratings and comments inform administrator review and subsequent tested changes.
   They do not automatically retrain or modify a model.
 - Internet connectivity, service quotas and provider demand affect response times.

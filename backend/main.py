@@ -105,6 +105,7 @@ app = FastAPI(
     description=settings.DESCRIPTION,
     version=settings.VERSION,
     lifespan=lifespan,
+    openapi_url=None if settings.APP_ENV == "production" else "/openapi.json",
 )
 configure_http_security(app, production=settings.APP_ENV == "production", allowed_hosts=settings.ALLOWED_HOSTS,
                         firebase_project_id=settings.FIREBASE_PROJECT_ID, auth_origins=settings.CSP_AUTH_ORIGINS,

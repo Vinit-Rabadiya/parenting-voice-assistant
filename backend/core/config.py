@@ -29,8 +29,7 @@ class Settings:
     CSP_AUTH_ORIGINS: list[str] = [origin.strip() for origin in os.getenv("CSP_AUTH_ORIGINS", "").split(",") if origin.strip()]
     # An operator confirms the provider account terms; this is not a billing API check.
     GEMINI_PAID_SERVICES_CONFIRMED: bool = boolean_setting("GEMINI_PAID_SERVICES_CONFIRMED")
-    # An operator confirms that free-tier model requests contain only non-personal test material.
-    # This setting neither anonymizes input nor checks or enables billing.
+    # For development with fictional inputs, allow testing of the optional health-note context.
     GEMINI_NONPERSONAL_TESTING_CONFIRMED: bool = boolean_setting("GEMINI_NONPERSONAL_TESTING_CONFIRMED")
     FIREBASE_USE_ADC: bool = boolean_setting("FIREBASE_USE_ADC")
 
@@ -85,10 +84,14 @@ class Settings:
 
     def data_allowed_for(self, provider: str) -> bool:
         if provider == "groq":
-            return self.GROQ_DATA_TERMS_CONFIRMED is True or self.GROQ_NONPERSONAL_TESTING_CONFIRMED is True
-        if provider == "gemini":
-            return self.GEMINI_PAID_SERVICES_CONFIRMED is True or self.GEMINI_NONPERSONAL_TESTING_CONFIRMED is True
-        return False
+            terms_confirmed = self.GROQ_DATA_TERMS_CONFIRMED
+            testing_confirmed = self.GROQ_NONPERSONAL_TESTING_CONFIRMED
+        elif provider == "gemini":
+            terms_confirmed = self.GEMINI_PAID_SERVICES_CONFIRMED
+            testing_confirmed = self.GEMINI_NONPERSONAL_TESTING_CONFIRMED
+        else:
+            return False
+        return terms_confirmed is True or (self.APP_ENV == "development" and testing_confirmed is True)
 
     FIREBASE_PROJECT_ID: str | None = os.getenv("FIREBASE_PROJECT_ID")
     AUTH_REQUIRE_MFA: bool = boolean_setting("AUTH_REQUIRE_MFA")
@@ -107,9 +110,9 @@ class Settings:
         ):
             raise ValueError("Production requires explicit host names in ALLOWED_HOSTS, without schemes, ports or wildcards.")
         if not self.data_allowed_for(self.COACHING_PROVIDER):
-            raise ValueError("Production requires confirmed data terms for the selected provider or confirmed non-personal testing.")
+            raise ValueError("Production requires confirmed data terms for the selected provider.")
         if not self.provider_data_allowed:
-            raise ValueError("Production requires confirmed data terms for every failover provider or confirmed non-personal testing.")
+            raise ValueError("Production requires confirmed data terms for every failover provider.")
 
     def validate_coaching(self) -> None:
         """Check local generation settings without contacting the provider."""

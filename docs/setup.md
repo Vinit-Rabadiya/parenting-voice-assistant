@@ -115,12 +115,13 @@ requests with reasoning disabled for this model. `GROQ_FALLBACK_MODEL` defaults 
 empty. Cross-provider switching is enabled separately as described below. No billing is enabled by these settings.
 Groq has its own request/token limits; a faster model does not guarantee a five-second
 complete browser request. Switching providers changes the privacy-notice version
-and requires acceptance before further processing. Groq data-term and non-personal
-testing confirmations are separate from the Gemini flags; see `.env.example`.
+and requires acceptance before further processing. Groq has its own data-term
+confirmation for production and its own non-personal testing flag for local
+development. See `.env.example`.
 
 Set `COACHING_PROVIDER_FAILOVER=true` to use both services. `COACHING_PROVIDER`
 sets the preferred provider; the other becomes its backup. Both API keys and
-models must be configured, and production requires processing confirmations for
+models must be configured, and production requires data-term confirmations for
 both. For example, selecting Groq makes Gemini its backup in this mode.
 The updated notice names both services, so an existing single-provider acceptance
 must be renewed once. Switching between the two after that does not require

@@ -1,8 +1,10 @@
 import io
+import struct
 import wave
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import numpy as np
 import pytest
 
 from backend.schemas.speech import TranscriptionResponse
@@ -68,15 +70,30 @@ def test_successful_transcription_returns_text_and_timing(valid_audio, model_nam
         assert result.audio_seconds == 1.0
         assert result.processing_seconds == 2.5
 
-        # confirm the original recording reaches the model as a readable buffer.
         model.transcribe.assert_called_once()
         assert model.transcribe.call_args.kwargs == {
             "language": "en", "task": "transcribe", "multilingual": False,
             "beam_size": 3, "temperature": 0.0, "best_of": 1,
             "condition_on_previous_text": False, "vad_filter": True,
         }
-        audio_buffer = model.transcribe.call_args.args[0]
-        assert audio_buffer.read() == valid_audio
+
+
+def test_valid_pcm_is_passed_to_whisper_as_mono_float32_samples():
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as audio:
+        audio.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        audio.writeframes(struct.pack("=5h", -32768, -16384, 0, 16384, 32767))
+
+    with patch("backend.services.speech.WhisperModel") as model_class:
+        model = model_class.return_value
+        model.transcribe.return_value = (iter([]), None)
+        result = SpeechService("tiny.en").transcribe(buffer.getvalue())
+
+    samples = model.transcribe.call_args.args[0]
+    assert samples.shape == (5,)
+    assert samples.dtype == np.float32
+    np.testing.assert_array_equal(samples, [-1.0, -0.5, 0.0, 0.5, 32767 / 32768])
+    assert result.audio_seconds == 5 / 16000
 
 
 @pytest.mark.parametrize("language", ["en", "sw"])

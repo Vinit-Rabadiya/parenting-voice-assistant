@@ -1,5 +1,7 @@
 """The optional static host preserves API routing and authentication."""
 
+from runpy import run_path
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -56,6 +58,30 @@ def test_public_health_route_is_json_not_the_webpage(hosted_client):
     response = hosted_client.get("/api/health/live")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_production_disables_api_documentation_on_hosted_app(monkeypatch, tmp_path):
+    from backend import main
+    from backend.core import config
+
+    frontend = tmp_path / "frontend" / "dist"
+    frontend.mkdir(parents=True)
+    (frontend / "index.html").write_text("<h1>Application</h1>", encoding="utf-8")
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(config.settings, "APP_ENV", "production")
+    monkeypatch.setattr(config.settings, "ALLOWED_HOSTS", ["testserver"])
+    monkeypatch.setattr(config.settings, "SERVE_FRONTEND", True)
+    production_app = run_path(main.__file__)["app"]
+
+    # Exercise the entry point's routes without initializing live services.
+    client = TestClient(production_app, base_url="https://testserver")
+    assert client.get("/").status_code == 200
+    assert client.get("/api/health/live").status_code == 200
+    for path in ("/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"):
+        response = client.get(path)
+        assert response.status_code == 404
+        script_policy = response.headers["Content-Security-Policy"].split("script-src ")[1].split(";")[0]
+        assert "'unsafe-inline'" not in script_policy and "cdn.jsdelivr.net" not in script_policy
 
 
 @pytest.mark.parametrize("path", ["/api/me", "/api/children", "/api/conversations"])

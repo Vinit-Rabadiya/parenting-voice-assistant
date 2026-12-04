@@ -13,15 +13,12 @@ verified during this documentation update.
 
 | Mode | Permitted use under this project guidance | Provider confirmations |
 | --- | --- | --- |
-| Local development | Fictional profiles and messages; private credentials remain outside source control | `APP_ENV=development` does not enforce production confirmation checks; health-note sharing still has its own gate |
-| Hosted demonstration | Controlled testing with fictional child profiles, notes, current questions and earlier chat context | For each enabled provider, use its non-personal-testing confirmation only after checking all supplied content |
-| Real-caregiver pilot | Only after reviewing the actual provider account, processing arrangements, notices, retention and access controls | Confirm Gemini paid-service processing or Groq data terms for every enabled provider; do not use a non-personal-test assertion for real personal data |
+| Local development | Fictional profiles and messages with private credentials kept outside source control | `APP_ENV=development` allows the selected provider's non-personal-testing flag to enable fictional health-note context |
+| Hosted demonstration | Controlled testing with fictional child profiles, notes, current questions and earlier chat context | Confirm Gemini paid-service processing or Groq data terms for every enabled provider |
+| Real-caregiver pilot | Only after reviewing the actual provider account, processing arrangements, notices, retention and access controls | Confirm Gemini paid-service processing or Groq data terms for every enabled provider |
 
-The demo still uses Firebase for tester sign-in. The non-personal confirmation
-applies to model-request content; it does not anonymize an email address, account,
-profile or message. Authentication, HTTPS and a consent checkbox do not stop a
-tester typing real details. Keep the demo controlled and explain its test-data
-restriction before use. Documentation alone does not enforce that restriction.
+The demo uses Firebase for tester sign-in. Keep the demo controlled and tell
+testers to use fictional data in profile fields, questions and conversations.
 
 ### Example model-processing confirmations
 
@@ -29,38 +26,38 @@ These snippets show confirmation flags only. Configure keys, models, exact hosts
 and all other required settings separately. Set only the flags whose assertions
 you have actually verified. All confirmation flags default to `false`.
 
-Gemini non-personal demonstration:
+Gemini local development with fictional health notes:
 
 ```dotenv
+APP_ENV=development
 COACHING_PROVIDER=gemini
 COACHING_PROVIDER_FAILOVER=false
 GEMINI_PAID_SERVICES_CONFIRMED=false
 GEMINI_NONPERSONAL_TESTING_CONFIRMED=true
 ```
 
-Gemini pilot after confirming the relevant project's paid-service arrangements:
+Gemini production after confirming the relevant project's paid-service arrangements:
 
 ```dotenv
+APP_ENV=production
 COACHING_PROVIDER=gemini
 COACHING_PROVIDER_FAILOVER=false
 GEMINI_PAID_SERVICES_CONFIRMED=true
-GEMINI_NONPERSONAL_TESTING_CONFIRMED=false
 ```
 
-Groq pilot after checking its account terms and data controls:
+Groq production after checking its account terms and data controls:
 
 ```dotenv
+APP_ENV=production
 COACHING_PROVIDER=groq
 COACHING_PROVIDER_FAILOVER=false
 GROQ_DATA_TERMS_CONFIRMED=true
-GROQ_NONPERSONAL_TESTING_CONFIRMED=false
 ```
 
-For a Groq demonstration, use `GROQ_NONPERSONAL_TESTING_CONFIRMED=true` only for
-non-personal test requests and keep `GROQ_DATA_TERMS_CONFIRMED=false`. With
-`COACHING_PROVIDER_FAILOVER=true`, both providers can receive the question and
-permitted context. Review and confirm **both** providers independently; confirming
-one does not authorize the other. Paid Gemini processing does not configure Groq.
+Use `GROQ_NONPERSONAL_TESTING_CONFIRMED=true` only in local development with
+fictional profiles and messages. With `COACHING_PROVIDER_FAILOVER=true`, both
+providers can receive the question and permitted context. Confirm both providers'
+terms independently for production.
 
 The code reads operator confirmations. It does not inspect contracts, query
 billing, enable paid services, anonymize content, configure provider retention or
@@ -149,27 +146,20 @@ Container builds, Azure workflow operation and domain setup are covered in
 
 Local development defaults to `APP_ENV=development`. Production startup requires
 `APP_ENV=production`, an explicit comma-separated `ALLOWED_HOSTS` list of API host
-names, and the selected provider's data-term or non-personal testing confirmation.
-For Gemini these are `GEMINI_PAID_SERVICES_CONFIRMED` and
-`GEMINI_NONPERSONAL_TESTING_CONFIRMED`; for Groq they are
-`GROQ_DATA_TERMS_CONFIRMED` and `GROQ_NONPERSONAL_TESTING_CONFIRMED`.
-Host names must not include a URL
-scheme, port or wildcard. Production requests to an unrecognized host are rejected;
-HTTP requests to an allowed host redirect to HTTPS.
+names, and confirmed data terms for every enabled provider. Set
+`GEMINI_PAID_SERVICES_CONFIRMED=true` for Gemini and `GROQ_DATA_TERMS_CONFIRMED=true`
+for Groq after reviewing the relevant account. Enable both confirmations for
+cross-provider failover. Enter host names alone. The production API accepts only
+listed hosts and redirects HTTP to HTTPS.
 
 Set the paid-services confirmation only after checking active Cloud Billing and the
 applicable provider terms. Groq has its own data-term confirmation. These settings
 record operator confirmations; they do not query billing or change provider data
 handling. All confirmations default to false.
 
-For hosted free-tier testing with general, non-personal example messages, keep
-`GEMINI_PAID_SERVICES_CONFIRMED=false` and set
-`GEMINI_NONPERSONAL_TESTING_CONFIRMED=true`. This records an operator confirmation
-about model inputs; it does not remove identifying information or verify content.
-Publicly available text still requires checking for personal or sensitive details.
-The same restriction applies to follow-ups and conversation context. Normal sign-in,
-HTTPS and host restrictions remain enabled. Review the configuration before changing
-how the hosted application is used.
+Keep free-tier testing with fictional messages and health notes on the local
+development server or the loopback-bound Compose setup. The non-personal-testing
+flags apply only in development.
 
 When HTTPS terminates at a reverse proxy, configure Uvicorn to trust forwarded
 headers only from that proxy. Incorrect proxy settings can cause redirect loops.
