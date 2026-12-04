@@ -46,6 +46,9 @@ while preserving the login account. `DELETE /me` deletes application data first,
 then the Firebase Authentication account. Both require a sign-in completed within
 five minutes. Deletion failures return an error and can leave partial removal;
 retry rather than treating a failed request as proof of completion.
+Full account deletion retains a Firestore marker at the retired Firebase UID.
+The marker stores deletion status only and blocks requests that authenticated
+before the login was removed. New registrations use a new UID.
 
 Clearing health notes stops their future prompt use and invalidates relevant
 context. It does not erase existing answer text. Delete the relevant conversation
@@ -68,11 +71,10 @@ feedback. Read/delete/account controls remain available without new acceptance.
 Optional allergy, condition, history, care-instruction and test-result notes can
 contain sensitive information. Minimize what is collected; fictional notes are
 sufficient for demonstrations. Notes are privately stored by default and enter a
-prompt only with the caregiver's opt-in and the configured provider gate. That
-gate accepts either reviewed data-term confirmation or non-personal-test
-confirmation; the latter supports only fictional test notes. It does not
-authorize processing real health information. A confirmation does not establish
-compliance or replace a review of the intended pilot's processing arrangements.
+prompt only with the caregiver's opt-in and the configured provider gate.
+Production requires confirmed data terms for every enabled provider. The
+non-personal testing flag can enable use of fictional notes in local development.
+A pilot still requires reviewing the intended processing arrangements.
 
 Changing the text or scope of processing requires a matching notice and version
 review. This documentation describes existing behavior and does not change the
@@ -137,13 +139,12 @@ call as unverified observations. Baseline milestone suggestions are not treated 
 achievements. Profile names, dates of birth and health notes are not added to retrieval
 queries. Explicit conversation age overrides do not inherit saved profile context.
 
-Health notes are saved privately by default. Using them in replies requires both the
-profile's **Use health details to tailor replies** choice and either the reviewed
-provider data-term confirmation or explicit non-personal testing confirmation. The latter
-permits only non-personal test notes and does not enable billing or authorize personal
-health information. The generation service rechecks this configuration before building
-the prompt. Without either confirmation, notes remain available for private storage
-and editing but are not included in model requests.
+Health notes are saved privately by default. Using them in replies requires the
+profile's **Use health details to tailor replies** choice and confirmation of
+provider data terms. For fictional notes in local development, the testing
+confirmation also enables this feature. The generation service rechecks the
+configuration before building the prompt. Without the applicable confirmation,
+notes remain private to the caregiver's application records.
 
 Health-tailored replies carry only a use marker and a random profile revision in
 conversation metadata, rather than another copy of the notes. Changing or clearing

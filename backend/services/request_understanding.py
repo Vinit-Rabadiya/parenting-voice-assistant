@@ -23,7 +23,10 @@ or null when vaccination is the only requested help; include the relevant constr
 age_months: the age of the child the CURRENT request concerns, or null;
 age_quote: the entire verbatim USER age phrase proving that age, or null;
 clarify: one question only when essential information is genuinely missing, otherwise null;
-clarification_field: "age" only when asking the child's age, otherwise null.
+clarification_field: "age" only when asking the child's age, otherwise null;
+clarification_subject_quote: a verbatim phrase from the current message identifying a different child
+whose age is needed, or null. Use the profile age for the selected child and retain a known age for
+follow-ups about the same child. Do not ask the caregiver to confirm or repeat an available age.
 Use current wording and the conversation's meaning, not a list of follow-up phrases.
 Current corrections override older information. Keep observations, hypotheses and denied symptoms distinct.
 In the request summary, express a planning interval as "over the next N days/weeks/months" without changing its quantity.
@@ -39,6 +42,10 @@ Omit personal names, addresses and identifiers from the request summary. Keep th
 
 class UnsupportedSubjectAge(ValueError):
     """The interpretation cannot establish the age it proposes."""
+
+    def __init__(self, message: str, *, age_quote: str | None = None):
+        super().__init__(message)
+        self.age_quote = age_quote
 
 
 def ambiguous_profile_fallback(question: str, profile_age: float, context: list[dict]) -> bool:
@@ -64,6 +71,9 @@ class RequestUnderstanding(BaseModel):
     age_quote: str | None = Field(default=None, max_length=500)
     clarify: str | None = Field(default=None, max_length=250)
     clarification_field: Literal["age"] | None = None
+    clarification_subject_quote: str | None = Field(
+        default=None, min_length=2, max_length=250, exclude=True,
+    )
 
     @classmethod
     def from_reply(cls, text: str, question: str, context: list[dict], *, profile_age: float | None = None):
@@ -84,14 +94,22 @@ class RequestUnderstanding(BaseModel):
                 supported_age = contextual_age_months(question, context)
         if hint.age_months is not None and supported_age is None:
             if hint.age_quote is not None or hint.age_months != profile_age:
-                raise UnsupportedSubjectAge("Interpretation contains an unsupported child age.")
+                raise UnsupportedSubjectAge(
+                    "Interpretation contains an unsupported child age.", age_quote=hint.age_quote,
+                )
         elif hint.age_months is not None and abs(supported_age - hint.age_months) > .001:
             raise UnsupportedSubjectAge("Interpretation changes the quoted child age.")
         if supported_age is None or hint.age_months is None:
             hint = hint.model_copy(update={"age_months": None, "age_quote": None})
-        expected_age = inspect_message_age(question).months
-        if expected_age is not None and hint.clarification_field == "age":
-            hint = hint.model_copy(update={"clarify": None, "clarification_field": None})
+        message_age = inspect_message_age(question)
+        expected_age = message_age.months
+        if hint.clarification_field == "age":
+            other_child = hint.clarification_subject_quote
+            different_child_identified = other_child is not None and other_child in question
+            known_age = (supported_age is not None or contextual_age_months(question, context) is not None
+                         or (profile_age is not None and not message_age.needs_clarification))
+            if expected_age is not None or (known_age and not different_child_identified):
+                hint = hint.model_copy(update={"clarify": None, "clarification_field": None})
         if expected_age is None:
             expected_age = supported_age if supported_age is not None else profile_age
         for description in (hint.request, hint.other_care_request or ""):

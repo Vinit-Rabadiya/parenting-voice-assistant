@@ -67,7 +67,7 @@ def content_security_policy(*, production: bool, auth_origins: tuple[str, ...], 
                    "https://www.googleapis.com", "https://accounts.google.com", *auth_origins]
     if not production:
         connections += ["ws://localhost:*", "ws://127.0.0.1:*", "wss://localhost:*", "wss://127.0.0.1:*"]
-    if documentation:
+    if documentation and not production:
         scripts += ["https://cdn.jsdelivr.net", "'unsafe-inline'"]
         styles += ["https://cdn.jsdelivr.net", "https://fonts.googleapis.com"]
         fonts += ["https://fonts.gstatic.com"]
@@ -238,7 +238,9 @@ class HTTPSecurityMiddleware:
 
         headers = Headers(scope=scope)
         content_type = headers.get("content-type", "").split(";")[0].strip().lower()
-        limit = MAX_JSON_BYTES if content_type == "application/json" else MAX_BODY_BYTES
+        media_type, _, subtype = content_type.partition("/")
+        is_json = media_type == "application" and (subtype == "json" or subtype.endswith("+json"))
+        limit = MAX_JSON_BYTES if is_json else MAX_BODY_BYTES
         lengths = headers.getlist("content-length")
         if lengths:
             if (len(lengths) != 1 or len(lengths[0]) > 20

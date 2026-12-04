@@ -6,6 +6,7 @@ from uuid import uuid4
 from firebase_admin import firestore
 
 from backend.schemas.feedback_improvements import ImprovementRecord
+from backend.services.caregiver_data import AccountDeletionInProgress
 
 
 CASE_FIELDS = frozenset({"title", "category", "scenario", "expected_behavior", "fictional_confirmed",
@@ -32,6 +33,12 @@ class FeedbackImprovementService:
         # Existing account-data recursive deletion also removes these records.
         return self.client.collection("users").document(uid).collection("feedback_improvements")
 
+    def _require_account_available(self, transaction, uid):
+        account = self.client.collection("users").document(uid)
+        snapshot = account.get(field_paths=("deleting",), transaction=transaction)
+        if snapshot.exists and (snapshot.to_dict() or {}).get("deleting") is True:
+            raise AccountDeletionInProgress()
+
     @staticmethod
     def record(snapshot):
         return ImprovementRecord.model_validate({**snapshot.to_dict(), "id": snapshot.id})
@@ -54,7 +61,13 @@ class FeedbackImprovementService:
         now = datetime.now(timezone.utc)
         data = {"version": 1, "content": content.model_dump(mode="json", include=CASE_FIELDS),
                 "created_at": now, "updated_at": now, "released_at": None}
-        document.create(data, timeout=10)
+
+        @firestore.transactional
+        def save(transaction):
+            self._require_account_available(transaction, uid)
+            transaction.create(document, data)
+
+        save(self.client.transaction())
         return ImprovementRecord.model_validate({"id": document.id, **data})
 
     def update(self, uid, identifier, expected_version, content):
@@ -64,6 +77,7 @@ class FeedbackImprovementService:
 
         @firestore.transactional
         def save(transaction):
+            self._require_account_available(transaction, uid)
             snapshot = document.get(transaction=transaction)
             if not snapshot.exists:
                 raise ImprovementNotFound()
@@ -87,6 +101,7 @@ class FeedbackImprovementService:
 
         @firestore.transactional
         def remove(transaction):
+            self._require_account_available(transaction, uid)
             snapshot = document.get(transaction=transaction)
             if not snapshot.exists:
                 raise ImprovementNotFound()

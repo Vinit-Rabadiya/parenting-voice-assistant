@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Res
 from backend.api.dependencies import get_caregiver_data_service
 from backend.core.security import require_authenticated_user, require_feedback_summary_admin
 from backend.schemas.admin import FeedbackSummary, TokenUsageSummary
-from backend.services.caregiver_data import CaregiverDataService
+from backend.services.caregiver_data import AccountDeletionInProgress, CaregiverDataService
 from backend.services.feedback_summary import FeedbackSummaryService
 from backend.schemas.feedback_improvements import ImprovementCreate, ImprovementUpdate, ImprovementRecord, ImprovementPage
 from backend.services.feedback_improvements import (
@@ -24,6 +24,8 @@ def improvement_operation(operation):
         raise HTTPException(status_code=404, detail="Improvement case not found.") from None
     except ImprovementConflict:
         raise HTTPException(status_code=409, detail="This case changed. Refresh before saving again.") from None
+    except AccountDeletionInProgress:
+        raise HTTPException(status_code=409, detail="Account data is being deleted.") from None
     except ImprovementStageError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
     except Exception:

@@ -108,10 +108,11 @@ the workflow verifies the stopped state. **publish** builds the image without
 changing Azure. These operations are serialized, so a Stop run can wait for an
 existing workflow; the Azure portal's Stop control is also available.
 
-Image publishing uses GitHub Actions minutes and cache storage. The hosted application
-requires its HTTPS, host, proxy, provider terms and runtime secret configuration
-to be completed before enabling Azure deployment. Existing production validation
-still applies. Workflow validation alone does not verify a hosted deployment.
+Image publishing uses GitHub Actions minutes and cache storage. Before enabling
+Azure deployment, configure HTTPS, trusted hosts and proxies, runtime secrets, and
+the production terms confirmation for every enabled generation provider. Hosted
+demonstrations use the same production startup checks as pilots. See the
+[provider settings](deployment.md#production-configuration).
 
 ### Defence rehearsal
 

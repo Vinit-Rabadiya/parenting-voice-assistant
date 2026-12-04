@@ -218,7 +218,9 @@ async def run_coaching(payload, request, user, data_service, retrieval_service, 
     has_history = payload.conversation_id is not None and not payload.start_conversation
     # The youngest-age screen only decides whether reads may overlap; it does
     # not choose the response age. Potential urgent reports never wait on history.
-    potentially_urgent = has_history and inspect_input(payload.question, 0, child_age_days=0).escalate
+    potentially_urgent = has_history and not crisis.kind and inspect_input(
+        payload.question, 0, child_age_days=0,
+    ).escalate
     parallel = has_history and not crisis.kind and not potentially_urgent
     child, conversation = await read_coaching_data(
         data_service, user["uid"], payload, request_id, parallel=parallel,

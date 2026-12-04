@@ -16,8 +16,8 @@ from google import genai
 from google.genai import errors, types
 
 from backend.core.config import settings
-from backend.services.age import AGE_SCOPE_MESSAGE, inspect_message_age
-from backend.services.conversation_context import caregiver_request
+from backend.services.age import AGE_SCOPE_MESSAGE
+from backend.services.conversation_context import caregiver_request, contextual_age_months
 from backend.services.care_guidance import get_care_guidance
 from backend.services.retrieval import RetrievedPassage
 from backend.services.profile_context import validate_reply_context
@@ -28,7 +28,7 @@ from backend.core.http_security import record_request_stage
 
 generation_request_id = ContextVar("generation_request_id", default=None)
 timing_logger = logging.getLogger("uvicorn.error.coaching_timing")
-PROMPT_VERSION = "coach_v2.12"
+PROMPT_VERSION = "coach_v2.13"
 PROMPT_DOCUMENT = (Path(__file__).resolve().parents[1] / "prompts/coach_v2.txt").read_text(encoding="utf-8")
 SYSTEM_TEMPLATE, PROMPT_TEMPLATE = PROMPT_DOCUMENT.split("\n--- REQUEST DATA ---\n", 1)
 PROMPT_SHA256 = hashlib.sha256((PROMPT_DOCUMENT + "\n" + INTERPRETATION_POLICY).encode()).hexdigest()
@@ -141,8 +141,9 @@ class CoachingService:
             )
             self._record_usage(response, generation_request_id.get() or "none")
             return RequestUnderstanding.from_reply(response.text, question, context, profile_age=profile_age)
-        except UnsupportedSubjectAge:
-            if inspect_message_age(question).months is None:
+        except UnsupportedSubjectAge as exc:
+            if (exc.age_quote and exc.age_quote in question
+                    and contextual_age_months(question, context) is None):
                 return RequestUnderstanding(request=question, clarification_field="age",
                                             clarify="How old is the child you mean, in days, weeks or months?")
             return None

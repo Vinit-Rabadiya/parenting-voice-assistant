@@ -233,8 +233,11 @@ def test_production_redirects_http_and_rejects_unrecognized_hosts():
         assert response.headers["Cache-Control"] == "no-store"
 
 
-@pytest.mark.parametrize("content_type,limit", [("application/json", MAX_JSON_BYTES),
-                                               ("audio/wav", MAX_BODY_BYTES)])
+@pytest.mark.parametrize("content_type,limit", [
+    ("application/json", MAX_JSON_BYTES),
+    ("Application/Problem+JSON; charset=UTF-8", MAX_JSON_BYTES),
+    ("audio/wav", MAX_BODY_BYTES),
+])
 def test_request_size_boundaries(upload_app, content_type, limit):
     with TestClient(upload_app) as client:
         response = client.post("/upload", content=b"x" * limit,

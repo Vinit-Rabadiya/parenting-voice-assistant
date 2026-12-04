@@ -1,16 +1,18 @@
 """Consent policy tests use the real dependency, not the accepted-consent fixture."""
 from datetime import datetime, timezone
-from unittest.mock import MagicMock, patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, call, patch
 
 import pytest
 from fastapi import Request
+from firebase_admin import auth
 
 from backend.api.consent import require_processing_consent
 from backend.api.dependencies import get_caregiver_data_service
 from backend.core.privacy import CONSENT_VERSION, PRIVACY_NOTICE
 from backend.core.security import require_authenticated_user
 from backend.main import app
-from backend.services.caregiver_data import CaregiverDataService
+from backend.services.caregiver_data import AccountDeletionInProgress, CaregiverDataService
 
 
 @pytest.fixture
@@ -149,7 +151,7 @@ def test_account_deletion_does_not_require_consent(client, consent_api):
     app.dependency_overrides[require_authenticated_user] = recent_login
     with patch("backend.api.v1.endpoints.auth.auth.delete_user"):
         assert client.delete("/me").status_code == 204
-    consent_api.delete_account_data.assert_called_once_with("account-a")
+    consent_api.delete_account_data.assert_called_once_with("account-a", delete_login=True)
     consent_api.get_consent.assert_not_called()
 
 
@@ -202,41 +204,157 @@ def test_data_deletion_requires_authentication(client):
     assert client.delete("/me/data").status_code == 401
 
 
-def test_data_deletion_recursively_targets_only_the_authenticated_account():
+@pytest.fixture
+def deletion_store(monkeypatch):
     storage = MagicMock()
     account = storage.collection.return_value.document.return_value
+    transaction = storage.transaction.return_value
+    state = {}
+
+    def get_account(**_kwargs):
+        snapshot = dict(state)
+        return SimpleNamespace(exists=bool(snapshot), to_dict=lambda: snapshot)
+
+    def set_account(_document, values, *, merge):
+        if not merge:
+            state.clear()
+        state.update(values)
+
+    account.get.side_effect = get_account
+    transaction.set.side_effect = set_account
+    transaction.delete.side_effect = lambda _document: state.clear()
+    monkeypatch.setattr("backend.services.caregiver_data.firestore.transactional", lambda function: function)
+    return SimpleNamespace(storage=storage, account=account, transaction=transaction, state=state,
+                           service=CaregiverDataService(storage))
+
+
+def test_data_deletion_recursively_targets_only_the_authenticated_account(deletion_store):
+    storage, account = deletion_store.storage, deletion_store.account
     collections = [MagicMock(), MagicMock()]
     account.collections.return_value = collections
-    CaregiverDataService(storage).delete_account_data("account-a")
+    storage.recursive_delete.return_value = 0
+    deletion_store.service.delete_account_data("account-a")
     storage.collection.assert_called_once_with("users")
     storage.collection.return_value.document.assert_called_once_with("account-a")
-    account.set.assert_called_once_with({"deleting": True}, merge=True)
+    deletion_store.transaction.set.assert_called_once_with(account, {"deleting": True}, merge=True)
     assert [call.args[0] for call in storage.recursive_delete.call_args_list] == collections
-    account.delete.assert_called_once_with()
+    deletion_store.transaction.delete.assert_called_once_with(account)
+    assert deletion_store.state == {}
 
 
-def test_account_deletion_keeps_its_barrier_until_descendant_cleanup_finishes():
-    storage = MagicMock()
-    account = storage.collection.return_value.document.return_value
+def test_account_deletion_keeps_its_barrier_until_descendant_cleanup_finishes(deletion_store):
+    storage, account = deletion_store.storage, deletion_store.account
     first, second = MagicMock(), MagicMock()
     account.collections.return_value = [first, second]
     order = []
-    account.set.side_effect = lambda *args, **kwargs: order.append("barrier")
-    storage.recursive_delete.side_effect = lambda collection: order.append(collection)
-    account.delete.side_effect = lambda: order.append("parent_deleted")
-    CaregiverDataService(storage).delete_account_data("account-a")
+    deletion_store.transaction.set.side_effect = lambda *args, **kwargs: order.append("barrier")
+
+    def delete_collection(collection, *, bulk_writer):
+        order.append(collection)
+        return 0
+
+    storage.recursive_delete.side_effect = delete_collection
+    deletion_store.transaction.delete.side_effect = lambda _document: order.append("parent_deleted")
+    deletion_store.service.delete_account_data("account-a")
     assert order == ["barrier", first, second, "parent_deleted"]
 
 
-def test_incomplete_account_deletion_leaves_a_retryable_barrier():
-    storage = MagicMock()
-    account = storage.collection.return_value.document.return_value
+def test_incomplete_account_deletion_leaves_a_retryable_barrier(deletion_store):
+    storage, account = deletion_store.storage, deletion_store.account
     account.collections.return_value = [MagicMock()]
     storage.recursive_delete.side_effect = RuntimeError("Storage unavailable")
     with pytest.raises(RuntimeError):
-        CaregiverDataService(storage).delete_account_data("account-a")
-    account.set.assert_called_once_with({"deleting": True}, merge=True)
-    account.delete.assert_not_called()
+        deletion_store.service.delete_account_data("account-a")
+    deletion_store.transaction.set.assert_called_once_with(account, {"deleting": True}, merge=True)
+    deletion_store.transaction.delete.assert_not_called()
+    assert deletion_store.state == {"deleting": True}
+    storage.bulk_writer.return_value.close.assert_called_once_with()
+
+
+def test_account_deletion_waits_for_confirmed_writes_before_removing_login(client, consent_api, deletion_store):
+    import time
+
+    storage, account = deletion_store.storage, deletion_store.account
+    account.collections.return_value = [MagicMock()]
+
+    def recent_login(request: Request):
+        request.state.auth_time = time.time()
+        return {"uid": "account-a"}
+
+    def delete_collection(_collection, *, bulk_writer):
+        confirm = bulk_writer.on_write_result.call_args.args[0]
+        confirm(MagicMock(), MagicMock(), bulk_writer)
+        # The first call loses one of the two queued deletes. On retry only
+        # the deletion still pending is queued, and Firestore confirms it.
+        return 2 if storage.recursive_delete.call_count == 1 else 1
+
+    storage.recursive_delete.side_effect = delete_collection
+    app.dependency_overrides[require_authenticated_user] = recent_login
+    app.dependency_overrides[get_caregiver_data_service] = lambda: deletion_store.service
+    marker = {"deleting": True, "account_deletion": True}
+    deletion_store.state["consent_version"] = "prior"
+
+    with patch("backend.api.v1.endpoints.auth.auth.delete_user") as delete_login:
+        assert client.delete("/me").status_code == 503
+        deletion_store.transaction.set.assert_called_once_with(account, marker, merge=True)
+        deletion_store.transaction.delete.assert_not_called()
+        delete_login.assert_not_called()
+
+        assert client.delete("/me").status_code == 204
+        assert deletion_store.transaction.set.call_args_list[-2:] == [call(account, marker, merge=True),
+                                                                     call(account, marker, merge=False)]
+        assert deletion_store.state == marker
+        delete_login.assert_called_once_with("account-a", app=client.app.state.firebase)
+
+
+def test_overlapping_data_deletion_cannot_clear_the_full_deletion_marker(deletion_store):
+    store = deletion_store
+    store.account.collections.return_value = [MagicMock()]
+
+    def finish_collection(_collection, *, bulk_writer):
+        if store.storage.recursive_delete.call_count == 1:
+            store.service.delete_account_data("account-a", delete_login=True)
+        return 0
+
+    store.storage.recursive_delete.side_effect = finish_collection
+    with pytest.raises(AccountDeletionInProgress):
+        store.service.delete_account_data("account-a")
+    assert store.state == {"deleting": True, "account_deletion": True}
+    store.transaction.delete.assert_not_called()
+
+
+def test_full_deletion_blocks_account_reopening_and_can_retry_failed_auth_removal(client, consent_api, deletion_store):
+    import time
+
+    def recent_login(request: Request):
+        request.state.auth_time = time.time()
+        return {"uid": "account-a"}
+
+    store = deletion_store
+    app.dependency_overrides[require_authenticated_user] = recent_login
+    app.dependency_overrides[get_caregiver_data_service] = lambda: store.service
+    marker = {"deleting": True, "account_deletion": True}
+
+    def remove_login(_uid, *, app):
+        assert store.state == marker
+        # Represents an operation that passed auth before the account was removed.
+        with pytest.raises(AccountDeletionInProgress):
+            store.service.save_consent("account-a", CONSENT_VERSION)
+        if delete_login.call_count == 1:
+            raise RuntimeError("Firebase temporarily unavailable")
+        raise auth.UserNotFoundError("Firebase user was already removed")
+
+    with patch("backend.api.v1.endpoints.auth.auth.delete_user", side_effect=remove_login) as delete_login:
+        assert client.delete("/me").status_code == 503
+        assert store.state == marker
+        assert client.delete("/me/data").status_code == 409
+        assert client.post("/privacy/consent", json={"version": CONSENT_VERSION,
+                           "accepted": True, "caregiver_authority": True}).status_code == 409
+        assert client.delete("/me").status_code == 204
+
+    assert store.state == marker
+    with pytest.raises(AccountDeletionInProgress):
+        store.service.save_consent("account-a", CONSENT_VERSION)
 
 
 def test_consent_cannot_reopen_an_account_during_deletion():
@@ -245,7 +363,7 @@ def test_consent_cannot_reopen_an_account_during_deletion():
     account.get.return_value.exists = True
     account.get.return_value.to_dict.return_value = {"deleting": True}
     with patch("backend.services.caregiver_data.firestore.transactional", side_effect=lambda function: function):
-        with pytest.raises(ValueError, match="being deleted"):
+        with pytest.raises(AccountDeletionInProgress):
             CaregiverDataService(storage).save_consent("account-a", CONSENT_VERSION)
     storage.transaction.return_value.set.assert_not_called()
     assert CaregiverDataService(storage).get_consent("account-a") == {}

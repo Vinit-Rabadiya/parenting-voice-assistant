@@ -2,6 +2,7 @@
 
 from datetime import date, datetime, time, timedelta, timezone
 from math import ceil
+from threading import Lock
 from uuid import uuid4
 
 from firebase_admin import firestore
@@ -42,6 +43,10 @@ def baseline_milestones(age_months: float) -> list[str]:
         if age_months < upper_month[0]:
             return upper_month[1]
     return BASELINE_MILESTONES[-1][1]
+
+
+class AccountDeletionInProgress(RuntimeError):
+    pass
 
 
 class CaregiverDataService:
@@ -93,7 +98,7 @@ class CaregiverDataService:
             snapshot = document.get(transaction=transaction)
             data = (snapshot.to_dict() or {}) if snapshot.exists else {}
             if data.get("deleting", False):
-                raise ValueError("Account data is being deleted. Please retry after deletion finishes.")
+                raise AccountDeletionInProgress()
             if (data.get("consent_version") == version and data.get("consent_at") is not None
                     and data.get("caregiver_authority") is True):
                 return data["consent_at"]
@@ -268,7 +273,7 @@ class CaregiverDataService:
             return False
         # Reject in-flight message writes while recursive cleanup is running.
         document.update({"deleting": True})
-        self.client.recursive_delete(document)
+        self._delete_document_tree(document)
         return True
 
     @staticmethod
@@ -423,19 +428,62 @@ class CaregiverDataService:
         child.update({"deleting": True})
         interactions = self._interactions(uid).where(filter=FieldFilter("child_id", "==", child_id))
         for interaction in interactions.stream():
-            self.client.recursive_delete(interaction.reference)
+            self._delete_document_tree(interaction.reference)
         conversations = self._conversations(uid).where(filter=FieldFilter("child_id", "==", child_id))
         for conversation in conversations.stream():
-            self.client.recursive_delete(conversation.reference)
-        self.client.recursive_delete(child)
+            conversation.reference.update({"deleting": True})
+            self._delete_document_tree(conversation.reference)
+        self._delete_document_tree(child)
         return True
 
-    def delete_account_data(self, uid: str) -> None:
+    def delete_account_data(self, uid: str, *, delete_login: bool = False) -> None:
         account = self._account(uid)
-        # Keep the barrier until every descendant deletion has completed. Passing
-        # the parent to BulkWriter recursive_delete can schedule its delete while
-        # descendant deletes are still in flight. Failure leaves a retryable marker.
-        account.set({"deleting": True}, merge=True)
-        for collection in account.collections():
-            self.client.recursive_delete(collection)
-        account.delete()
+        marker = {"deleting": True}
+        if delete_login:
+            marker["account_deletion"] = True
+
+        @firestore.transactional
+        def update_marker(transaction, *, complete=False):
+            snapshot = account.get(transaction=transaction)
+            state = (snapshot.to_dict() or {}) if snapshot.exists else {}
+            if not delete_login and state.get("account_deletion") is True:
+                raise AccountDeletionInProgress()
+            if complete and not delete_login:
+                transaction.delete(account)
+            else:
+                # Create the barrier even if the parent is missing so any
+                # orphaned subcollections can be found. For full deletion,
+                # replace the old account fields with the marker on completion.
+                transaction.set(account, marker, merge=not complete)
+
+        update_marker(self.client.transaction())
+        self._delete_descendant_collections(account)
+        update_marker(self.client.transaction(), complete=True)
+
+    def _delete_document_tree(self, document) -> None:
+        self._delete_descendant_collections(document)
+        document.delete()
+
+    def _delete_descendant_collections(self, document) -> None:
+        # Keep the parent available for retry until Firestore confirms its descendants.
+        for collection in document.collections():
+            writer = self.client.bulk_writer()
+            confirmed = 0
+            lock = Lock()
+
+            def confirm_delete(_reference, _result, _writer):
+                nonlocal confirmed
+                with lock:
+                    confirmed += 1
+
+            try:
+                writer.on_write_result(confirm_delete)
+                queued = self.client.recursive_delete(collection, bulk_writer=writer)
+            except BaseException:
+                # The SDK closes the writer on completion. Close it here if the
+                # operation raised before reaching that point.
+                writer.close()
+                raise
+            # The SDK counts queued deletes and can drop failed writes after retries.
+            if confirmed != queued:
+                raise RuntimeError("Firestore did not confirm every document deletion.")
