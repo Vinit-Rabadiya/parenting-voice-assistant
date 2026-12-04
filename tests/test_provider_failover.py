@@ -208,14 +208,22 @@ def dual_settings():
     return value
 
 
-def test_dual_provider_configuration_requires_both_keys_and_production_confirmations():
+@pytest.mark.parametrize("primary,terms_flag,testing_flag", [
+    ("groq", "GEMINI_PAID_SERVICES_CONFIRMED", "GEMINI_NONPERSONAL_TESTING_CONFIRMED"),
+    ("gemini", "GROQ_DATA_TERMS_CONFIRMED", "GROQ_NONPERSONAL_TESTING_CONFIRMED"),
+])
+def test_dual_provider_configuration_requires_both_keys_and_production_confirmations(
+    primary, terms_flag, testing_flag,
+):
     value = dual_settings()
+    value.COACHING_PROVIDER = primary
     value.validate_coaching()
     value.validate_deployment()
     value.GEMINI_API_KEY = ""
     with pytest.raises(ValueError, match="GEMINI_API_KEY"):
         value.validate_coaching()
-    value.GEMINI_PAID_SERVICES_CONFIRMED = False
+    setattr(value, terms_flag, False)
+    setattr(value, testing_flag, True)
     assert value.provider_data_allowed is False
     with pytest.raises(ValueError, match="every failover provider"):
         value.validate_deployment()
