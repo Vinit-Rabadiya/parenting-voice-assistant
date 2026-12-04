@@ -2,12 +2,20 @@
 
 [Documentation home](../README.md#documentation). Commands run from the repository root.
 
-Application hourly/daily quotas and the My Account Usage panel have been removed.
-Coaching and child-profile creation no longer read, reserve or update usage
-counters. `/me/usage` is no longer an API route, and the old `COACH_*_LIMIT`,
-`CHILD_CREATE_*_LIMIT` and `USAGE_LIMIT_BACKEND` settings are no longer used.
-External providers can still return their own HTTP 429 responses; the app reports
-these without automatically resending requests.
+Set `COACHING_DAILY_TURN_LIMIT=20` for a bounded demonstration. The default `0`
+disables the account cap. The window resets at midnight East Africa Time (UTC+3).
+Firestore reserves one turn per admitted request, atomically across workers and
+replicas. The reservation occurs after local safety and language checks, before
+request interpretation, retrieval and generation. Recognized urgent referrals
+bypass the cap. A request admitted before a cancellation or downstream error
+still counts. Model retries and provider failover use the same reservation.
+
+JSON and streaming callers receive HTTP 429 with `Retry-After` before provider
+work when their cap is exhausted. The counter is kept in the caregiver's account
+with the date and number of admitted turns. It is cleared by account-data
+deletion along with the account's other records. Administrator usage totals still
+count actual provider-reported tokens, including any reported retries. The cap
+covers coaching only. The `/me/usage` route and My Account Usage panel were removed.
 
 The chat requests `POST /coach` with `Accept: text/event-stream`. JSON callers
 continue receiving the existing complete `CoachingResponse`. Both variants

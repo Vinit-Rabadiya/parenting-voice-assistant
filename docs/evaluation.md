@@ -48,6 +48,45 @@ Use the [speech protocol](../eval/stt/README.md),
 [collection template](../eval/stt/manifest.template.jsonl). Local detailed results
 are git-ignored because recordings and transcripts can contain participant data.
 
+## Results for the project write-up
+
+The 30 October 2026 retrieval run used 216 passages in
+`caregiver_guidance_everyday_v4`, the corpus fingerprint recorded in the capture,
+and MiniLM retrieval with fixed child ages. Positive passage pools were authored
+by the project. Each split has its own denominator.
+
+| Retrieval split | Queries | Recall@4 | MRR | Observed age leaks |
+| --- | ---: | ---: | ---: | ---: |
+| Development | 20 | 0.8500 | 0.8042 | 0 |
+| Earlier held-out | 12 | 0.9444 | 0.8704 | 0 |
+| Fresh held-out | 5 | 0.9000 | 0.8667 | 0 |
+
+The triage development set has 30 danger cases and 30 benign cases. The recorded
+run found all 30 danger cases and flagged zero benign cases. The language boundary
+has a 43-case CI suite covering English, Kiswahili, mixed and other inputs. Its
+acceptance criterion is zero supported cases refused and zero unsupported cases
+admitted on that set.
+
+The editorial review assessed 33 replies from the October capture. Mean scores
+out of five were 4.82 for helpfulness, 4.91 for age fit, 4.91 for clarity and 4.73
+for reviewed safety boundaries. Faithfulness was 4.22 on 32 replies with supplied
+excerpts. Independent ratings are pending. The original generated runs measured
+median service time of 1.610 s and median generation time of 1.277 s.
+Authentication, persistence, recording and playback were outside that timing scope.
+
+For the methodology, follow one caregiver from recording or typing through
+editing, age-aware retrieval, checked guidance and playback. Describe the input
+safety, language and response checks, then explain how frozen cases, score
+definitions, versions and known misses constrain the results. Include an
+author-verified disclosure of AI assistance and the design and evaluation
+decisions made by the author. See the [workflow](working-workflow.md),
+[Sofia mapping](sofia-integration.md) and [pilot impact assessment draft](pilot-impact-assessment.md).
+
+[Retrieval and answer capture](../eval/results/care-coverage-answers-20261030.json) ·
+[Triage baseline](../eval/results/safety-baseline.json) ·
+[Language gate](../eval/README.md#english-only-language-boundary) ·
+[Independent review packet](../eval/review/expert-review.md)
+
 ## Wording for the project document
 
 > LittleCare uses a pretrained English-configured speech recognition model without
@@ -57,5 +96,6 @@ are git-ignored because recordings and transcripts can contain participant data.
 > their recorded datasets and configurations; they do not establish clinical
 > effectiveness or independent professional validation.
 
-No automatic model change, per-account usage cap or additional live evaluation
-request is introduced by these documentation or offline evaluation tools.
+The speech evaluator runs on local recordings. Use its explicit retrieval
+option only when the dataset agreement permits submitting the transcripts to
+the configured retrieval service.

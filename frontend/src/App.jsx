@@ -1,7 +1,7 @@
 // choose the caregiver, administrator, authentication, or account screen.
 // it is imported in main.jsx and rendered into the root element of index.html.
 import "./App.css";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthProvider } from "./context/AuthProvider";
 import { useAuth } from "./hooks/useAuth";
 import AccountPage from "./pages/AccountPage";
@@ -21,6 +21,8 @@ function MainContent() {
   const [previousUserId, setPreviousUserId] = useState(user?.uid ?? null);
   const [dataRevision, setDataRevision] = useState(0);
   const [emergencyOpen, setEmergencyOpen] = useState(false);
+  const emergencyButtonRef = useRef(null);
+  const openEmergency = useCallback(() => emergencyButtonRef.current?.click(), []);
   const accountAccess = useAccountAccess(user);
   const administrator = accountAccess.verified && accountAccess.role === "administrator";
   const routeAccount = useRef(null);
@@ -83,6 +85,7 @@ function MainContent() {
         displayName={user?.displayName || user?.email}
         accountAccess={accountAccess}
         onEmergencyChange={setEmergencyOpen}
+        emergencyButtonRef={emergencyButtonRef}
         onHome={() => setScreen("home")}
         onLogin={() => setScreen("login")}
         onSignup={() => setScreen("signup")}
@@ -96,6 +99,7 @@ function MainContent() {
           userId={user?.uid}
           accountAccess={accountAccess}
           isActive={screen === "home" && !emergencyOpen}
+          onOpenEmergency={openEmergency}
           onLogin={() => setScreen("login")}
           onSignup={() => setScreen("signup")}
         />

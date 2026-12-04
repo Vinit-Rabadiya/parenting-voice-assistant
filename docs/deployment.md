@@ -8,14 +8,18 @@
 deployment is suitable for real caregiver data. The operating guidance below
 treats the demonstration as **fictional test profiles and non-personal example
 messages only** until a reviewed pilot configuration is recorded. The running
-container's flags, provider accounts, billing and deployed commit have not been
-verified during this documentation update.
+container's confirmation flags were checked on 1 December 2026. Groq is the
+primary provider with Gemini failover, and both use non-personal testing flags.
+Provider account terms and billing remain to be verified for a pilot.
 
 | Mode | Permitted use under this project guidance | Provider confirmations |
 | --- | --- | --- |
 | Local development | Fictional profiles and messages with private credentials kept outside source control | `APP_ENV=development` allows the selected provider's non-personal-testing flag to enable fictional health-note context |
 | Hosted demonstration | Controlled testing with fictional child profiles, notes, current questions and earlier chat context | Confirm Gemini paid-service processing or Groq data terms for every enabled provider |
 | Real-caregiver pilot | Only after reviewing the actual provider account, processing arrangements, notices, retention and access controls | Confirm Gemini paid-service processing or Groq data terms for every enabled provider |
+
+See the [pilot impact assessment draft](pilot-impact-assessment.md) and
+[operations monitoring](operations-monitoring.md) for the remaining checks.
 
 The demo uses Firebase for tester sign-in. Keep the demo controlled and tell
 testers to use fictional data in profile fields, questions and conversations.
@@ -187,14 +191,16 @@ push; it does not replace before-push protection or the cloud credential review.
 
 ## Application abuse and browser protections
 
-Production uses short-lived, in-memory burst checks: eight processing starts may
-arrive together, with one allowance replenished every three seconds. There is no
-hourly or daily caregiver usage quota. Each process permits four simultaneous
-processing requests, at most two per account, and one speech inference. Rejected
-requests receive HTTP 429 and a short Retry-After value; accepted requests are not
-queued by these controls. Sign-in, data deletion and the public emergency contacts
-remain outside the processing quota. Actual model workers retain their capacity
-until they finish, including after a browser disconnects.
+Production uses short-lived, in-memory burst checks. Eight processing starts may
+arrive together, with one allowance replenished every three seconds. Each process
+permits four simultaneous processing requests, at most two per account, and one
+speech inference. Rejected requests receive HTTP 429 and a short Retry-After
+value. Accepted requests proceed immediately. Sign-in, data deletion and the
+public emergency contacts are available outside these processing checks. Model
+workers hold their slots until they finish, including after a browser disconnects.
+
+An operator can enable the daily per-account coaching cap for a controlled demo.
+See [coaching requests and streaming](streaming.md) for the setting and reset behavior.
 
 Authenticated reads have a separate, more generous burst allowance of 32,
 replenished once per second, to protect database reads without using up processing

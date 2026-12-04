@@ -99,7 +99,13 @@ Markdown reports contain aggregate tables without verbatim transcripts.
 To compare the existing alternatives on exactly the same clips, use
 `--models tiny.en base small`. Keep `base` in production until the measurements
 support a change. Comparing models does not retrain or configure the application.
-Domain-prompt experiments are not included in this baseline.
+Use `--compare-domain-prompt` to run both decoder configurations on each model
+and record the fixed initial prompt in the report. The running app uses its
+default decoder. The [synthetic comparison](../../docs/experiments.md#speech-model-and-prompt-comparison)
+illustrates the method. Public accent benchmarks such as
+[AfriSpeech-200](https://huggingface.co/datasets/intronhealth/afrispeech-200)
+require account access and terms acceptance and measure different speech from
+this caregiver study.
 
 Outputs are `report.json` (individual cases, transcripts, error counts, metadata)
 and `report.md` (tables and method suitable for adapting into the document).

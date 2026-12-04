@@ -193,12 +193,13 @@ def markdown_report(report):
              f"Run type: **{report['dataset_kind']}**. Generated {generated}.", "",
              f"Unique recordings: {report['clip_count']}. Speaker IDs: {report['speaker_count']}.",
              f"References marked verified: {report.get('reference_verified_clips', 0)} of {report['clip_count']}.",
-             "", "| Model | WER | Median transcription (s) | P95 (s) | Real-time factor | Top-one retrieval change |",
-             "| --- | ---: | ---: | ---: | ---: | ---: |"]
+             "", "| Model | Domain prompt | WER | Median transcription (s) | P95 (s) | Real-time factor | Top-one retrieval change |",
+             "| --- | --- | ---: | ---: | ---: | ---: | ---: |"]
     for model in report["models"]:
         summary = model["summary"]
         change = model.get("retrieval_summary", {}).get("top1_change_rate")
-        lines.append(f"| {model['model']} | {percent(summary['wer'])} | {summary['processing_seconds_p50']:.3f} | "
+        prompted = "Yes" if model.get("initial_prompt") else "No"
+        lines.append(f"| {model['model']} | {prompted} | {percent(summary['wer'])} | {summary['processing_seconds_p50']:.3f} | "
                      f"{summary['processing_seconds_p95']:.3f} | {summary['aggregate_real_time_factor']:.3f} | {percent(change)} |")
     lines += ["", "## Method", "",
               "The pretrained models were evaluated without retraining, using the application's English-only "
@@ -232,7 +233,8 @@ def markdown_report(report):
     for model in report["models"]:
         for dimension in ("speaker", "noise"):
             for label, summary in model[f"by_{dimension}"].items():
-                lines.append(f"| {model['model']} | {dimension} | {label} | {summary['clips']} | "
+                model_label = model['model'] + (" (prompt)" if model.get("initial_prompt") else "")
+                lines.append(f"| {model_label} | {dimension} | {label} | {summary['clips']} | "
                              f"{percent(summary['wer'])} | {summary['processing_seconds_p50']:.3f} |")
     lines += ["", "## Limitations", ""] + [f"- {item}" for item in report["limitations"]]
     if report["dataset_kind"] == "smoke":
@@ -266,6 +268,8 @@ def main():
     parser.add_argument("--dataset-label", required=True)
     parser.add_argument("--output-dir", type=Path, required=True, help="A new directory; existing results are never overwritten.")
     parser.add_argument("--allow-model-download", action="store_true", help="Opt in to downloading missing model files.")
+    parser.add_argument("--compare-domain-prompt", action="store_true",
+                        help="Also run each model with a fixed caregiver vocabulary prompt.")
     parser.add_argument("--retrieval", action="store_true", help="Send reference and hypothesis text to configured Qdrant Cloud.")
     parser.add_argument("--date-of-birth")
     parser.add_argument("--evaluation-date")
@@ -312,14 +316,16 @@ def main():
                 "Retrieval change is measured only when explicitly enabled; it does not measure downstream answer correctness.",
             ],
         }
+        prompts = (None, "Baby-care vocabulary: breastfeeding, teething, uji, posho, nap, nappy.") if args.compare_domain_prompt else (None,)
         for model, path in paths.items():
-            started = time.perf_counter()
-            service = SpeechService(path)
-            load_seconds = time.perf_counter() - started
-            result = evaluate_model(rows, model, service, repeats=args.repeats, retriever=retriever, age=age)
-            result.update(model_snapshot=Path(path).name, model_load_seconds=load_seconds)
-            report["models"].append(result)
-            del service
+            for prompt in prompts:
+                started = time.perf_counter()
+                service = SpeechService(path, initial_prompt=prompt)
+                load_seconds = time.perf_counter() - started
+                result = evaluate_model(rows, model, service, repeats=args.repeats, retriever=retriever, age=age)
+                result.update(model_snapshot=Path(path).name, model_load_seconds=load_seconds, initial_prompt=prompt)
+                report["models"].append(result)
+                del service
         args.output_dir.mkdir(parents=True, exist_ok=False)
         (args.output_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         (args.output_dir / "report.md").write_text(markdown_report(report), encoding="utf-8")

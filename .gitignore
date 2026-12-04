@@ -51,6 +51,10 @@ docs/*
 !docs/troubleshooting.md
 !docs/safety.md
 !docs/evaluation.md
+!docs/experiments.md
+!docs/operations-monitoring.md
+!docs/pilot-impact-assessment.md
+!docs/sofia-integration.md
 !docs/feedback-loop.md
 
 # local module backups

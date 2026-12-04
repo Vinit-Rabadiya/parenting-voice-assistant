@@ -33,14 +33,21 @@ flowchart TD
     C --> B
     B --> D[Authenticated coaching route]
     D --> E[Owned profile and conversation context]
-    E --> F{Scope, age and safety checks}
-    F -->|Urgent report or boundary| G[Fixed response and applicable Kenya contacts]
-    F -->|Vaccination| H[Kenya vaccination information]
-    F -->|Ordinary baby care| I[Reference retrieval and local care selections]
-    I --> J[Gemini with age and permitted profile context]
+    E --> F{Urgent input checks}
+    F -->|Urgent report| G[Fixed response and applicable Kenya contacts]
+    F -->|Continue| O{English language and daily cap}
+    O -->|Unsupported language| P[Fixed language notice]
+    O -->|Cap exhausted when enabled| Q[429 with retry time]
+    O -->|Eligible| S{Request scope and age}
+    S -->|Vaccination| H[Kenya vaccination information]
+    S -->|Ordinary baby care| I[Reference retrieval and local care selections]
+    S -->|Other boundary| T[Scope notice or clarification]
+    I --> J[Model with age and permitted profile context]
     J --> K[Response checks]
     G --> L[Save conversation turn]
     H --> L
+    P --> L
+    T --> L
     K --> L
     L --> M[Chat reply, references and browser playback]
     M --> N[Optional saved feedback]

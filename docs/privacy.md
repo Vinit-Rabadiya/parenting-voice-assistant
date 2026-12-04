@@ -33,6 +33,7 @@ verifying it. The documentation update does not change storage or delete data.
 | Profiles, milestones and health notes | Kept in Firestore until edited/cleared or removed by child deletion, Delete my data or Delete my account |
 | Chats, sources, timestamps and attached feedback | Kept until the conversation, child data or account data is deleted; legacy standalone interactions are removed by the relevant child/account-data cleanup |
 | Current processing-consent record | Kept with the user data; Delete my data removes it, so new processing requires acceptance again |
+| Optional daily coaching counter | A date and count in the account record, overwritten when the next daily window is used and removed by account-data deletion |
 | Firebase login account | Delete my data retains it; Delete my account additionally deletes the Firebase Authentication user |
 | In-memory workspace and reference/security caches | Bounded process/browser caches, with their configured lifetimes and invalidation rules; not an expiry policy for stored Firestore data |
 | Browser automatic-playback preference | Stored per account in that browser until changed or cleared; deleting data/account clears the app's preference in the current browser |

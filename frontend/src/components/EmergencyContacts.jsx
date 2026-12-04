@@ -3,10 +3,11 @@ import contacts from "../../../shared/kenya-contacts.json";
 import { stopGuidanceAudio } from "../hooks/useGuidanceAudio";
 import "./EmergencyContacts.css";
 
-export default function EmergencyContacts({ onOpenChange }) {
+export default function EmergencyContacts({ onOpenChange, buttonRef }) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef(null);
-  const triggerRef = useRef(null);
+  const fallbackTriggerRef = useRef(null);
+  const triggerRef = buttonRef ?? fallbackTriggerRef;
   const closeRef = useRef(null);
   const headingId = useId();
 
@@ -24,7 +25,7 @@ export default function EmergencyContacts({ onOpenChange }) {
       onOpenChange?.(false);
       trigger?.focus();
     };
-  }, [open, onOpenChange]);
+  }, [open, onOpenChange, triggerRef]);
 
   function close() {
     setOpen(false);

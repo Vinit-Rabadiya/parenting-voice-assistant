@@ -203,9 +203,9 @@ async def coach(
 ) -> CoachingResponse:
     if "text/event-stream" in request.headers.get("accept", "").lower():
         stream = CoachingStream(request)
-        return stream.response(lambda output: run_coaching(
+        return await stream.response(lambda output: run_coaching(
             payload, request, user, data_service, retrieval_service, coaching_service, stream=output,
-        ))
+        ), wait_for_admission=settings.COACHING_DAILY_TURN_LIMIT > 0)
     return await run_coaching(payload, request, user, data_service, retrieval_service, coaching_service)
 
 
@@ -218,9 +218,10 @@ async def run_coaching(payload, request, user, data_service, retrieval_service, 
     has_history = payload.conversation_id is not None and not payload.start_conversation
     # The youngest-age screen only decides whether reads may overlap; it does
     # not choose the response age. Potential urgent reports never wait on history.
-    parallel = has_history and not crisis.kind and not inspect_input(
+    potentially_urgent = has_history and not crisis.kind and inspect_input(
         payload.question, 0, child_age_days=0,
     ).escalate
+    parallel = has_history and not crisis.kind and not potentially_urgent
     child, conversation = await read_coaching_data(
         data_service, user["uid"], payload, request_id, parallel=parallel,
         documents=getattr(request.state, "coaching_documents", None),
@@ -295,6 +296,30 @@ async def run_coaching(payload, request, user, data_service, retrieval_service, 
         revision = (child.get("health_context_revision")
                     if explicit_age is None and child.get("use_health_details") is True else None)
         context = select_conversation_context(conversation["messages"], health_context_revision=revision)
+    daily_limit = settings.COACHING_DAILY_TURN_LIMIT
+    if daily_limit:
+        if potentially_urgent and explicit_age is None:
+            known_age = contextual_age_months(payload.question, context)
+            if known_age is not None:
+                with timed_stage(request_id, "context_safety"):
+                    triage = inspect_input(payload.question, int(known_age), child_age_days=round(known_age * 30.4375))
+                if triage.escalate:
+                    return await respond_to_safety(
+                        data_service, user["uid"], payload, known_age, triage, crisis,
+                        request_id, triage_started, stream=stream,
+                    )
+        try:
+            with timed_stage(request_id, "daily_turn_limit"):
+                retry_after = await run_in_threadpool(data_service.reserve_coaching_turn, user["uid"], daily_limit)
+        except Exception as exc:
+            timing_logger.warning("coaching_daily_turn_limit_failed request=%s error_type=%s", request_id, type(exc).__name__)
+            raise HTTPException(status_code=503, detail=REQUEST_ERROR) from None
+        if retry_after is not None:
+            timing_logger.info("coaching_daily_turn_limit request=%s outcome=limited", request_id)
+            raise HTTPException(status_code=429, detail="You have reached today's coaching limit.",
+                                headers={"Retry-After": str(retry_after)})
+    if stream is not None:
+        stream.admit()
     understanding = None
     interpretation_attempted = False
     if (getattr(coaching_service, "supports_request_understanding", False) is True

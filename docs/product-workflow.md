@@ -8,6 +8,9 @@
 - Child profiles with create, edit, and switch controls, birth date, calculated age,
   baseline milestone display, saved milestone context, and optional private health-and-care notes.
 - English voice recording up to 30 seconds, transcription after Stop, and editable text.
+- Say “Open emergency contacts”, “Show my conversations”, “Read that answer aloud” or
+  “Stop reading”, then stop the recording. A matching transcript runs the shortcut.
+  Other recordings appear in the editable composer for review.
 - Typed questions and optional routine context such as feeding, bathing, and play.
 - Guidance defaults to Kenya without a country picker; relevant safety responses include Kenya support contacts.
 - Source-checked Kenya vaccination education covers routine visit ages, vaccine purposes

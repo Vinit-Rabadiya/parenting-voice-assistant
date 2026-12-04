@@ -1,0 +1,33 @@
+# Privacy-preserving operational monitoring
+
+On 1 December 2026 the Azure Container App reported Running with one minimum
+and maximum replica. The public homepage and readiness endpoint returned HTTP
+200. The resource group listed no metric alerts. The Log Analytics workspace
+reported a default retention of 30 days. Table overrides, exports and console
+permissions require separate verification.
+
+| Signal | Application fields | Use |
+| --- | --- | --- |
+| Request and task stages | Random request ID, normalized route, HTTP status, stage, outcome and duration | Diagnose errors and measure authenticated request latency |
+| Retrieval and generation | Candidate and evidence counts, evidence character count, availability, selected provider or model, status and error class | Detect availability, evidence and provider regressions |
+| Provider usage | Input, output, thought and total tokens, aggregated by provider and environment | Monitor shared provider use and reconcile with the administrator totals |
+| Speech | Model, audio duration, language selection and processing time | Identify CPU-time regressions and concurrency pressure |
+
+The reviewed application diagnostics omit account and child IDs, API keys,
+caregiver text, feedback comments, audio and generated answers. Keep Azure
+diagnostic access with designated operations staff. Application administrators
+review feedback through its existing permission boundary. Use aggregate counters
+and fixed error classes when configuring any external error sink.
+
+Start with a monitored rehearsal baseline on the application revision under
+test. For the rehearsal, review 5xx totals and time-to-ready after deployment.
+For regular traffic, propose a baseline-derived p90 coaching latency threshold
+and an elevated 5xx threshold with a minimum request count. For example, review
+three or more 5xx responses over five minutes before enabling notifications.
+Distinguish opt-in daily limits and provider quota responses from server errors.
+Include the revision and aggregate values in an alert. Confirm a recipient and
+cost estimate before creating an action group.
+
+[Azure Container Apps metrics](https://learn.microsoft.com/azure/container-apps/metrics) ·
+[Azure alert setup](https://learn.microsoft.com/azure/container-apps/alerts) ·
+[Data retention](privacy.md#retention-and-deletion)

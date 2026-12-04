@@ -2,14 +2,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import GuidanceWorkspace from "../../frontend/src/components/GuidanceWorkspace";
 import { deleteConversation, getConversation, listConversations, requestCoaching } from "../../frontend/src/services/caregiving";
-const { consentState } = vi.hoisted(() => ({ consentState: { allowed: true } }));
+const { consentState, recording } = vi.hoisted(() => ({ consentState: { allowed: true }, recording: { text: "" } }));
 
 vi.mock("../../frontend/src/services/caregiving", () => ({
   requestCoaching: vi.fn(), sendFeedback: vi.fn(),
   getConversation: vi.fn(), listConversations: vi.fn(), deleteConversation: vi.fn(),
 }));
 vi.mock("../../frontend/src/components/MicrophoneControls", () => ({
-  default: ({ onTranscriptChange, compact }) => <button type="button" onClick={() => onTranscriptChange("I am feeding my baby.")}>
+  default: ({ onTranscriptChange, compact }) => <button type="button" onClick={() => onTranscriptChange(recording.text)}>
     {compact ? "Record into message" : "Record transcript"}
   </button>,
 }));
@@ -26,6 +26,7 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/");
   vi.resetAllMocks();
   consentState.allowed = true;
+  recording.text = "I am feeding my baby.";
   listConversations.mockResolvedValue([]);
   vi.stubGlobal("SpeechSynthesisUtterance", function (text) { this.text = text; });
   vi.stubGlobal("speechSynthesis", { cancel: vi.fn(), speak: vi.fn() });
@@ -36,6 +37,45 @@ async function selectProfile() {
   fireEvent.click(screen.getByRole("button", { name: "Select test profile" }));
   await screen.findByRole("button", { name: "New chat" });
 }
+
+it("opens only allowlisted voice actions without submitting coaching or replacing a draft", async () => {
+  const openEmergency = vi.fn();
+  render(<GuidanceWorkspace onOpenEmergency={openEmergency} />);
+  await selectProfile();
+  const question = screen.getByLabelText("Question");
+  const mic = screen.getByRole("button", { name: "Record into message" });
+  fireEvent.change(question, { target: { value: "Existing draft" } });
+  recording.text = "Open emergency contacts.";
+  fireEvent.click(mic);
+  expect(openEmergency).toHaveBeenCalledTimes(1);
+  expect(question.value).toBe("Existing draft");
+  recording.text = "Show my conversations.";
+  fireEvent.click(mic);
+  expect(screen.getByRole("button", { name: "History" }).getAttribute("aria-expanded")).toBe("true");
+  recording.text = "How do I open emergency contacts? My baby is choking.";
+  fireEvent.click(mic);
+  expect(question.value).toBe(recording.text);
+  expect(openEmergency).toHaveBeenCalledTimes(1);
+  expect(requestCoaching).not.toHaveBeenCalled();
+});
+
+it("reads the latest reply with a voice shortcut even when autoplay is off", async () => {
+  localStorage.setItem("guidance-autoplay:v1:voice-test", "false");
+  requestCoaching.mockImplementation(async payload => ({ conversation_id: payload.conversation_id,
+    message_id: "first-answer", answer: "Talk softly.", status: "answered" }));
+  render(<GuidanceWorkspace userId="voice-test" />);
+  await selectProfile();
+  fireEvent.change(screen.getByLabelText("Question"), { target: { value: "Babbling ideas?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Get guidance" }));
+  await screen.findByText("Talk softly.");
+  expect(window.speechSynthesis.speak).not.toHaveBeenCalled();
+  recording.text = "Read that answer aloud.";
+  fireEvent.click(screen.getByRole("button", { name: "Record into message" }));
+  await waitFor(() => expect(window.speechSynthesis.speak).toHaveBeenCalledTimes(1));
+  expect(window.speechSynthesis.speak.mock.calls[0][0].text).toBe("Talk softly.");
+  expect(requestCoaching).toHaveBeenCalledTimes(1);
+  localStorage.removeItem("guidance-autoplay:v1:voice-test");
+});
 
 it("replaces a limited provider preview without mixing it into the backup answer", async () => {
   let emit, finish, identifier;

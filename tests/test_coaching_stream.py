@@ -16,6 +16,7 @@ from backend.services.coaching import CoachingResult, CoachingService, PROVIDER_
 from backend.services.groq_client import GroqClient, GenerationProviderError
 from backend.services.response_safety import SAFE_RESPONSE
 from backend.services.request_understanding import RequestUnderstanding
+from backend.core.config import settings
 
 
 def sse(*items):
@@ -169,6 +170,52 @@ def test_stream_delivers_checked_text_before_ready_and_completion_after_storage(
     assert events[-1][1]["response"]["message_id"] == "answer-1"
     assert "first_answer" in events[-1][1]["timings_ms"]
     c.data.save_conversation_turn.assert_called_once()
+
+
+@pytest.mark.parametrize("accept", ["application/json", "text/event-stream"])
+def test_daily_cap_returns_http_retry_before_provider_work(stream_api, monkeypatch, accept):
+    c = stream_api
+    monkeypatch.setattr(settings, "COACHING_DAILY_TURN_LIMIT", 20)
+    c.data.reserve_coaching_turn.return_value = 1800
+    c.coaching.supports_request_understanding = True
+    response = c.client.post("/coach", headers={"Accept": accept}, json={
+        "child_id": "child", "conversation_id": "chat-1", "question": "How can I encourage babbling?",
+    })
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "1800"
+    assert "coaching limit" in response.json()["detail"]
+    assert c.data.reserve_coaching_turn.call_args.args[1] == 20
+    c.data.reserve_coaching_turn.assert_called_once()
+    c.coaching.interpret_request.assert_not_called()
+    c.coaching.generate.assert_not_called()
+    c.data.save_conversation_turn.assert_not_called()
+
+
+def test_admitted_stream_reserves_one_turn(stream_api, monkeypatch):
+    c = stream_api
+    monkeypatch.setattr(settings, "COACHING_DAILY_TURN_LIMIT", 20)
+    c.data.reserve_coaching_turn.return_value = None
+    response, events = post_stream(c)
+    assert response.status_code == 200
+    assert events[-1][0] == "done"
+    c.data.reserve_coaching_turn.assert_called_once()
+    c.coaching.generate.assert_called_once()
+
+
+@pytest.mark.parametrize("question", ["My baby is choking.", "She feels feverish."])
+def test_urgent_stream_bypasses_daily_cap_including_when_age_is_in_history(stream_api, monkeypatch, question):
+    c = stream_api
+    monkeypatch.setattr(settings, "COACHING_DAILY_TURN_LIMIT", 20)
+    c.data.reserve_coaching_turn.return_value = 1800
+    c.data.get_conversation.return_value = {"messages": [
+        {"role": "user", "text": "My baby is six weeks old and cries at bath time."},
+        {"role": "assistant", "text": "Talk softly.", "status": "answered", "subject_age_override": 1.38},
+    ]}
+    response, events = post_stream(c, question=question)
+    assert response.status_code == 200
+    assert events[-1][1]["response"]["status"] == "escalated"
+    c.data.reserve_coaching_turn.assert_not_called()
+    c.coaching.generate.assert_not_called()
 
 
 def test_stream_asks_for_missing_child_age_instead_of_sending_a_profile_schedule(stream_api):
@@ -326,7 +373,7 @@ async def test_disconnected_stream_cancels_pending_operation():
         finally:
             cancelled.set()
 
-    iterator = stream.response(operation).body_iterator
+    iterator = (await stream.response(operation)).body_iterator
     assert "status" in await anext(iterator)
     assert "delta" in await anext(iterator)
     await iterator.aclose()
