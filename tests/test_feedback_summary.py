@@ -208,6 +208,8 @@ def test_numeric_ratings_are_not_counted_again_as_historical_binary_feedback():
     {"consent_version": "2026-10-26.1", "consent_at": NOW - timedelta(days=1), "caregiver_authority": True},
     {"consent_version": CONSENT_VERSION, "consent_at": NOW + timedelta(seconds=1), "caregiver_authority": True},
     {"consent_version": CONSENT_VERSION, "consent_at": NOW, "caregiver_authority": False},
+    {"consent_version": CONSENT_VERSION, "consent_at": NOW - timedelta(days=1), "caregiver_authority": True,
+     "deleting": True},
 ])
 def test_unaccepted_or_pre_notice_feedback_is_not_repurposed(accepted):
     rows = [record(f"u{i}") for i in range(5)]

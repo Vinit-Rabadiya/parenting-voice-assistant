@@ -7,7 +7,7 @@ from asyncio import gather
 from starlette.concurrency import run_in_threadpool
 from firebase_admin import auth
 from backend.api.dependencies import get_caregiver_data_service
-from backend.services.caregiver_data import CaregiverDataService
+from backend.services.caregiver_data import AccountDeletionInProgress, CaregiverDataService
 from backend.core.security import (require_authenticated_user,
                                    get_account_security_state, get_account_security_service,
                                    invalidate_user_session)
@@ -77,6 +77,8 @@ def delete_application_data(request: Request, user: dict = Depends(require_authe
     require_recent_sign_in(request, "data deletion")
     try:
         service.delete_account_data(user["uid"])
+    except AccountDeletionInProgress:
+        raise HTTPException(status_code=409, detail="Account deletion is already in progress.") from None
     except Exception:
         raise HTTPException(status_code=503, detail="Data deletion could not finish. Please retry. Some records may already have been removed.") from None
     finally:
@@ -86,12 +88,14 @@ def delete_application_data(request: Request, user: dict = Depends(require_authe
 @router.delete("/me", status_code=204)
 def delete_account(request: Request, user: dict = Depends(require_authenticated_user), service: CaregiverDataService = Depends(get_caregiver_data_service)):
     require_recent_sign_in(request, "account deletion")
-    # Remove application data first so a storage failure can be retried while login exists.
     try:
-        service.delete_account_data(user["uid"])
-        auth.delete_user(user["uid"], app=request.app.state.firebase)
-    except auth.UserNotFoundError:
-        pass
+        # Retire the UID before removing login. This blocks already authenticated
+        # requests and leaves login available for retry if storage cleanup fails.
+        service.delete_account_data(user["uid"], delete_login=True)
+        try:
+            auth.delete_user(user["uid"], app=request.app.state.firebase)
+        except auth.UserNotFoundError:
+            pass
     except Exception:
         raise HTTPException(status_code=503, detail="Account deletion could not finish. Please retry. Some records may already have been removed.") from None
     finally:

@@ -95,6 +95,9 @@ class MemoryFirestore:
     def set(self, document, value):
         self.rows[document.path] = deepcopy(value)
 
+    def create(self, document, value):
+        document.create(value)
+
     def delete(self, document):
         del self.rows[document.path]
 
@@ -198,7 +201,8 @@ def test_two_administrators_cannot_list_mutate_or_use_each_others_cursor(store):
                       lambda: service.list("admin-b", before=item.id)):
         with pytest.raises(ImprovementNotFound):
             operation()
-    assert all("/feedback_improvements/" in path for path in store.reads)
+    assert all(path in {"users/admin-a", "users/admin-b"} or "/feedback_improvements/" in path
+               for path in store.reads)
 
 
 def test_case_pagination_and_deletion_do_not_copy_caregiver_records(store):
@@ -255,6 +259,17 @@ def test_api_records_concerns_without_accepting_release_or_evaluation_updates(re
     assert saved.status_code == 200, saved.text
     assert saved.json()["version"] == 2 and saved.json()["released_at"] is None
     assert saved.json()["content"]["title"] == "Feedback summary" and saved.json()["content"]["release_notes"] == ""
+
+
+def test_admin_case_writes_are_blocked_while_the_account_is_deleting(review_api):
+    api, store = review_api.client, review_api.store
+    item = api.post("/admin/feedback/improvements", json={"content": draft()}).json()
+    path = f"/admin/feedback/improvements/{item['id']}"
+    store.rows["users/admin-a"] = {"deleting": True, "account_deletion": True}
+    assert api.post("/admin/feedback/improvements", json={"content": draft()}).status_code == 409
+    assert api.put(path, json={"expected_version": 1, "content": draft()}).status_code == 409
+    assert api.delete(f"{path}?expected_version=1").status_code == 409
+    assert store.rows[f"users/admin-a/feedback_improvements/{item['id']}"]["version"] == 1
 
 
 @pytest.mark.parametrize("change", ["role", "revoked", "mfa", "signed_out"])
