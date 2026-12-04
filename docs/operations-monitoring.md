@@ -1,10 +1,11 @@
 # Privacy-preserving operational monitoring
 
 On 1 December 2026 the Azure Container App reported Running with one minimum
-and maximum replica. The public homepage and readiness endpoint returned HTTP
-200. The resource group listed no metric alerts. The Log Analytics workspace
-reported a default retention of 30 days. Table overrides, exports and console
-permissions require separate verification.
+and maximum replica. The public homepage and readiness endpoint returned HTTP 200.
+On 4 December, a read-only check confirmed 30-day retention on the Log Analytics
+workspace and its Container App console, system and HTTP log tables. The
+workspace role listing showed one Owner assignment. The check found no workspace
+export rules, metric alerts, log alerts or action groups in the resource group.
 
 | Signal | Application fields | Use |
 | --- | --- | --- |
@@ -18,6 +19,12 @@ caregiver text, feedback comments, audio and generated answers. Keep Azure
 diagnostic access with designated operations staff. Application administrators
 review feedback through its existing permission boundary. Use aggregate counters
 and fixed error classes when configuring any external error sink.
+
+Unexpected production request failures log a `request_failure` event with a random
+request ID, a fixed route label, the exception class and whether the response
+had started. A failure before headers returns a generic HTTP 500 with the same
+request ID. A failure during a streamed response ends that response. Use the
+request ID to correlate the failure with timing logs.
 
 Start with a monitored rehearsal baseline on the application revision under
 test. For the rehearsal, review 5xx totals and time-to-ready after deployment.

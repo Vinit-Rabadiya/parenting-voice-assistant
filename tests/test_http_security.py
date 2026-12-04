@@ -5,6 +5,8 @@ import httpx
 import pytest
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
+from starlette.responses import StreamingResponse
+from traceback import format_exception
 from unittest.mock import patch
 import logging
 import json
@@ -105,6 +107,49 @@ def test_request_duration_includes_authentication_without_logging_identity_or_qu
     assert all(secret not in messages for secret in ("PRIVATE_ACCOUNT", "PRIVATE_QUERY", "PRIVATE_TOKEN"))
     assert all(secret not in response.headers["Server-Timing"]
                for secret in ("PRIVATE_ACCOUNT", "PRIVATE_QUERY", "PRIVATE_TOKEN"))
+
+
+def test_unhandled_production_error_returns_correlated_500_without_private_details(caplog):
+    app = FastAPI()
+    configure_http_security(app, production=True, allowed_hosts=["testserver"])
+
+    @app.get("/children/{child_id}")
+    async def fail(child_id: str):
+        raise ValueError(f"Unexpected response for {child_id}: PRIVATE_PROVIDER_DETAILS")
+
+    with TestClient(app, base_url="https://testserver") as client:
+        response = client.get("/children/PRIVATE_CHILD?token=PRIVATE_QUERY")
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Something went wrong. Please try again."}
+    assert response.headers["Cache-Control"] == "no-store"
+    request_id = response.headers["X-Request-ID"]
+    assert len(request_id) == 12
+    assert f"request_failure request={request_id} route=other error_type=ValueError" in caplog.text
+    for private in ("PRIVATE_CHILD", "PRIVATE_QUERY", "PRIVATE_PROVIDER_DETAILS"):
+        assert private not in caplog.text
+        assert private not in response.text
+
+
+def test_unhandled_production_stream_error_ends_stream_with_a_redacted_exception(caplog):
+    app = FastAPI()
+    configure_http_security(app, production=True, allowed_hosts=["testserver"])
+
+    @app.get("/coach")
+    async def coach():
+        async def events():
+            yield "event: status\ndata: preparing\n\n"
+            raise ValueError("PRIVATE_STREAM_DETAILS")
+
+        return StreamingResponse(events(), media_type="text/event-stream")
+
+    with TestClient(app, base_url="https://testserver") as client:
+        with pytest.raises(RuntimeError, match="The HTTP response ended unexpectedly") as failure:
+            client.get("/coach")
+
+    assert "route=/coach error_type=ValueError response_started=True" in caplog.text
+    assert "PRIVATE_STREAM_DETAILS" not in caplog.text
+    assert "PRIVATE_STREAM_DETAILS" not in "".join(format_exception(failure.value))
 
 
 def test_timing_collector_bounds_names_and_rejects_invalid_durations():
