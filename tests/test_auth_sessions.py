@@ -370,7 +370,10 @@ def test_account_deletions_refresh_auth_and_clear_session_cache(session_context,
     assert c.client.get("/me", headers=c.headers).status_code == 200
     with patch("backend.api.v1.endpoints.auth.auth.delete_user"):
         assert c.client.delete(path, headers=c.headers).status_code == 204
-    data.delete_account_data.assert_called_once_with("caregiver")
+    if path == "/me/data":
+        data.delete_account_data.assert_called_once_with("caregiver")
+    else:
+        data.delete_account_data.assert_called_once_with("caregiver", delete_login=True)
     assert c.cache.get(c.cache.token_key("test-token")) is None
     assert revocation_checks(c) == [True, True]
 

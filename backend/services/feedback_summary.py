@@ -10,7 +10,7 @@ MAX_ACCOUNTS = 500
 MAX_SCAN_SECONDS = 10
 MAX_COMMENTS = 50
 CONSENT_BATCH_SIZE = 100
-CONSENT_FIELDS = ("consent_version", "consent_at", "caregiver_authority", "feedback_consent_at")
+CONSENT_FIELDS = ("consent_version", "consent_at", "caregiver_authority", "feedback_consent_at", "deleting")
 PROJECTED_FIELDS = ("feedback.rating", "feedback.helpful", "feedback.reasons",
                     "feedback.comment", "feedback.recorded_at", "role")
 REASONS = {
@@ -128,7 +128,8 @@ class FeedbackSummaryService:
             check_budget()
             accepted = consent[uid]
             feedback_at = accepted.get("feedback_consent_at", accepted.get("consent_at"))
-            if (accepted.get("consent_version") not in FEEDBACK_CONSENT_VERSIONS
+            if (accepted.get("deleting") is True
+                    or accepted.get("consent_version") not in FEEDBACK_CONSENT_VERSIONS
                     or accepted.get("caregiver_authority") is not True
                     or not aware_time(accepted.get("consent_at"))
                     or not aware_time(feedback_at) or candidate["recorded_at"] < feedback_at):

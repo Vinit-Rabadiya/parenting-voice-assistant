@@ -178,7 +178,7 @@ def test_profile_health_notes_follow_existing_recursive_child_deletion(profile_s
     service._interactions("account-a").where.return_value.stream.return_value = []
     service._conversations("account-a").where.return_value.stream.return_value = []
     assert service.delete_child("account-a", "child-1") is True
-    assert child in [call.args[0] for call in database.recursive_delete.call_args_list]
+    child.delete.assert_called_once_with()
 
 
 def test_child_api_connects_validated_health_fields_to_authenticated_storage(client):

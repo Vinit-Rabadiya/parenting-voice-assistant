@@ -120,9 +120,14 @@ def test_delete_conversation_recursively_removes_nested_messages():
     database = MagicMock()
     service = CaregiverDataService(database)
     reference = service._conversations("account-a").document.return_value
+    messages = reference.collection("messages")
+    reference.collections.return_value = [messages]
     reference.get.return_value.exists = True
+    database.recursive_delete.return_value = 0
     assert service.delete_conversation("account-a", "chat-1")
-    database.recursive_delete.assert_called_once_with(reference)
+    reference.update.assert_called_once_with({"deleting": True})
+    database.recursive_delete.assert_called_once_with(messages, bulk_writer=database.bulk_writer.return_value)
+    reference.delete.assert_called_once_with()
 
 
 def test_history_reads_latest_page_in_display_order():
@@ -163,10 +168,13 @@ def test_child_deletion_removes_conversations_and_legacy_interactions():
     user = database.collection.return_value.document.return_value
     user.collection.side_effect = {"children": children, "interactions": interactions,
                                    "conversations": conversations}.__getitem__
+    deleted = []
+    legacy.reference.delete.side_effect = lambda: deleted.append(legacy.reference)
+    chat.reference.delete.side_effect = lambda: deleted.append(chat.reference)
+    child.delete.side_effect = lambda: deleted.append(child)
     assert service.delete_child("account-a", "child-1")
-    assert [call.args[0] for call in database.recursive_delete.call_args_list] == [
-        legacy.reference, chat.reference, child,
-    ]
+    assert deleted == [legacy.reference, chat.reference, child]
+    chat.reference.update.assert_called_once_with({"deleting": True})
 
 
 def test_conversation_cursor_cannot_come_from_another_child():
@@ -1373,7 +1381,7 @@ async def test_legacy_generation_finishing_after_child_deletion_cannot_recreate_
     children.where.return_value.stream.return_value = []
     service._interactions("account-a").where.return_value.stream.return_value = []
     service._conversations("account-a").where.return_value.stream.return_value = []
-    service.client.recursive_delete.side_effect = lambda reference: setattr(child.get.return_value, "exists", False)
+    child.delete.side_effect = lambda: setattr(child.get.return_value, "exists", False)
     entered, release = Event(), Event()
 
     def generate(*args, **kwargs):

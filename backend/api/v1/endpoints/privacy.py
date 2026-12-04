@@ -5,7 +5,7 @@ from backend.api.dependencies import get_caregiver_data_service
 from backend.core.privacy import CONSENT_VERSION, PRIVACY_NOTICE
 from backend.core.security import require_authenticated_user
 from backend.schemas.privacy import ConsentRequest, ConsentResponse
-from backend.services.caregiver_data import CaregiverDataService
+from backend.services.caregiver_data import AccountDeletionInProgress, CaregiverDataService
 
 router = APIRouter(prefix="/privacy/consent")
 
@@ -36,6 +36,8 @@ def accept_consent(payload: ConsentRequest, user: dict = Depends(require_authent
         raise HTTPException(status_code=422, detail="Explicit acceptance and caregiver authority are required.")
     try:
         accepted_at = service.save_consent(user["uid"], CONSENT_VERSION)
+    except AccountDeletionInProgress:
+        raise HTTPException(status_code=409, detail="Account data is being deleted.") from None
     except Exception:
         raise HTTPException(status_code=503, detail="Consent could not be saved. Please retry.") from None
     return ConsentResponse(version=CONSENT_VERSION, accepted=True, accepted_at=accepted_at, notice=PRIVACY_NOTICE)
