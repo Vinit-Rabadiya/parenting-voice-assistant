@@ -33,10 +33,12 @@ RUN apt-get update \
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 # Cache the current speech model during the build, rather than at server startup.
-RUN HF_HUB_OFFLINE=0 python -c "from faster_whisper.utils import download_model; download_model('base')"
+RUN HF_HUB_OFFLINE=0 HF_HUB_DISABLE_XET=1 python -c "from faster_whisper.utils import download_model; download_model('base')"
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends tini \
     && rm -rf /var/lib/apt/lists/*
+RUN python -m pip install --no-cache-dir --upgrade pip==26.3
 COPY backend ./backend
 COPY data/sources.json data/common-care-guidance.json data/reference-expansion.json data/health-reference-expansion.json data/pdf-health-reference-expansion.json data/everyday-care-reference-expansion.json data/activity-safety-reference-expansion.json data/practical-care-reference-expansion.json ./data/
 COPY shared/kenya-contacts.json ./shared/kenya-contacts.json

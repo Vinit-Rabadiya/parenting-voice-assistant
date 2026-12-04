@@ -1,4 +1,4 @@
-# checks wav bytes for the speech service and returns their duration without saving audio.
+"""Validate and read the supported PCM WAV recording format in memory."""
 import io
 import wave
 
@@ -6,7 +6,13 @@ from backend.services.speech_errors import InvalidAudioError
 
 
 def validate_audio(audio_bytes: bytes) -> float:
-    """check wav audio and return its duration, or raise an error if invalid."""
+    """Return the WAV recording duration after validating all its samples."""
+    _, duration_seconds = read_pcm_wav(audio_bytes)
+    return duration_seconds
+
+
+def read_pcm_wav(audio_bytes: bytes) -> tuple[bytes, float]:
+    """Read validated PCM frames in native byte order and return their duration."""
     # reject empty audio.
     if not audio_bytes:
         raise InvalidAudioError("Audio recording is empty.")
@@ -49,8 +55,7 @@ def validate_audio(audio_bytes: bytes) -> float:
             if len(audio_data) != expected_bytes:
                 raise InvalidAudioError("Audio recording is incomplete or truncated.")
 
-            # return the duration for the transcription result.
-            return duration_seconds
+            return audio_data, duration_seconds
     except (wave.Error, EOFError) as exc:
         # Convert WAV reading failures to the shared audio error.
         raise InvalidAudioError("Audio must be a valid PCM WAV recording.") from exc

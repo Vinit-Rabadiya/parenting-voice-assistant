@@ -108,8 +108,8 @@ pool. The general concern wording selects the appropriate local assessment facts
 the delivered answer does not diagnose. That is not counted as a vector hit.
 The combined `eval/results/care-coverage-answers-20261030.json` capture retains
 initial findings, final retrieval and actual answers. Retrieval recall is not
-answer accuracy. Answer/rubric review is in `coaching-quality-review.md`; final
-signed-in acceptance is recorded once in `docs/progress-review.md` under #66.
+answer accuracy. The answer rubric and signed-in acceptance evidence are in
+`coaching-quality-review.md`.
 
 ---
 
