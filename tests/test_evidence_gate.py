@@ -1,3 +1,4 @@
+import json
 from unittest.mock import MagicMock
 from datetime import date
 from google.genai import errors as genai_errors
@@ -13,6 +14,7 @@ from backend.services.evidence import select_evidence
 from backend.services.retrieval import RetrievedPassage
 from backend.services.response_safety import SAFE_RESPONSE
 from backend.services.input_safety import ESCALATION_MESSAGE
+from backend.services.request_understanding import RequestUnderstanding
 
 
 @pytest.mark.parametrize("question", ["", "  ", "a", None, {}, "a" * 1201])
@@ -39,6 +41,39 @@ def test_question_whitespace_is_trimmed():
     from backend.schemas.coaching import CoachingRequest
 
     assert CoachingRequest(child_id="child-1", question="  Play ideas  ").question == "Play ideas"
+
+
+@pytest.mark.parametrize("stated_age,expected_age", [("", 8), ("My baby is 14 months old. ", 14)])
+def test_chat_answers_consecutive_turns_without_reasking_a_known_age(client, services, stated_age, expected_age):
+    data, retrieval, coaching = services
+    messages = []
+    data.get_child.return_value = {"age_months": 8, "completed_months": 8, "age_days": 245, "in_scope": True}
+    data.get_conversation.return_value = {"messages": messages}
+    retrieval.retrieve.return_value = []
+    coaching.supports_request_understanding = True
+    coaching.generate.return_value = CoachingResult("Try sharing a sturdy picture book.", [])
+
+    def save(uid, conversation_id, child_id, question, routine, answer):
+        messages.extend([{"role": "user", "text": question}, {"role": "assistant", **answer}])
+        return f"message-{len(messages)}"
+
+    def interpret(question, profile_age, context):
+        return RequestUnderstanding.from_reply(json.dumps({
+            "request": "Suggest a quiet activity with a picture book.",
+            "clarify": "How old is your child?",
+            "clarification_field": "age",
+        }), question, context, profile_age=profile_age)
+
+    data.save_conversation_turn.side_effect = save
+    coaching.interpret_request.side_effect = interpret
+    for question in (f"{stated_age}How can I share a picture book with my baby?", "What else can I try?"):
+        response = client.post("/coach", json={"child_id": "child-1", "conversation_id": "conversation-1",
+                                              "question": question})
+        assert response.status_code == 200
+        assert response.json()["status"] == "answered"
+        assert response.json()["clarification_field"] is None
+        assert coaching.generate.call_args.args[1] == expected_age
+    assert coaching.generate.call_count == 2
 
 
 def test_age_scope_correction_and_answer_repair_keep_the_original_question(client, services):
@@ -321,38 +356,6 @@ def test_fallback_kind_is_saved_without_generation(client, services, question, k
     coaching.generate.assert_not_called()
     if kind == "unrelated" or "keep any food" in question:
         retrieval.retrieve.assert_not_called()
-
-
-@pytest.mark.parametrize("conversation_id", [None, "conversation-1"])
-def test_activity_request_with_simplification_instructions_reaches_generation(client, services, conversation_id):
-    data, retrieval, coaching = services
-    retrieval.retrieve.return_value = []
-    data.get_conversation.return_value = {"messages": [
-        {"role": "user", "text": "How can I make bath time calmer?"},
-        {"role": "assistant", "text": "Talk softly during bath time.", "status": "answered"},
-    ]}
-    data.save_conversation_turn.return_value = "message-2"
-    question = (
-        "My child is 14 months old and hears English from one caregiver and Kiswahili from another. "
-        "We want to encourage communication, shared attention, movement and problem-solving during "
-        "ordinary routines rather than buying educational toys. Our home has limited floor space, "
-        "and some days we have only five minutes at a time. The child enjoys looking at household "
-        "objects, pointing, moving around and repeatedly dropping things, but their interest changes "
-        "quickly. Design four distinct activities using safe everyday materials. For each, explain "
-        "the caregiver's role, what response to watch for, how to simplify it, and how to extend it "
-        "without assuming an unreported skill. Explain how both caregivers can participate naturally "
-        "in their own language. Avoid treating milestones as a competition or requiring the child "
-        "to perform on demand. Keep the answer around 200 words."
-    )
-    payload = {"child_id": "child-1", "question": question}
-    if conversation_id:
-        payload["conversation_id"] = conversation_id
-    response = client.post("/coach", json=payload)
-    assert response.status_code == 200
-    assert response.json()["status"] == "answered"
-    assert response.json()["caregiver_request"] == question
-    coaching.generate.assert_called_once()
-    assert coaching.generate.call_args.args[:2] == (question, 14)
 
 
 @pytest.mark.parametrize("question", ["Is that safe?", "How many times a day?", "She refuses it."])

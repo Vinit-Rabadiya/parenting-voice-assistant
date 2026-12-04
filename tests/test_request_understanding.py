@@ -57,6 +57,14 @@ def test_a_supported_current_age_does_not_need_another_age_question(description,
     assert hint.clarification_field is None
 
 
+@pytest.mark.parametrize("quote,expected_field", [("my niece", "age"), ("my nephew", None)])
+def test_an_age_clarification_with_a_profile_requires_a_quote_for_a_different_child(quote, expected_field):
+    hint = RequestUnderstanding.from_reply(json.dumps(frame(
+        clarify="How old is your niece?", clarification_field="age", clarification_subject_quote=quote,
+    )), "What play is suitable for my niece?", [], profile_age=8)
+    assert hint.clarification_field == expected_field
+
+
 @pytest.mark.parametrize("reply", ["one month", "1 month"])
 def test_a_bare_age_is_accepted_only_when_it_answers_the_age_clarification(reply):
     context = [{"role": "user", "text": "Plan vaccines for my months-old baby."},
@@ -92,6 +100,12 @@ def test_an_unverifiable_current_age_becomes_a_clarification_instead_of_a_profil
         assert hint.clarify
     finally:
         client.close()
+
+
+def test_an_invented_age_falls_back_to_chat_without_an_age_question():
+    reply = SimpleNamespace(text=json.dumps(frame(age_months=14, age_quote="My baby is 14 months old.")))
+    service = CoachingService(provider="groq", client=SimpleNamespace(generate=Mock(return_value=reply)))
+    assert service.interpret_request("How can I share a picture book with my baby?", 8, []) is None
 
 
 @pytest.mark.parametrize("failure", ["timeout", "quota", "invalid_json"])
