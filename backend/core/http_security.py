@@ -1,4 +1,4 @@
-"""Bound incoming bodies and prevent caching of private API responses."""
+"""Bound request bodies and protect private responses and request diagnostics."""
 
 from anyio import fail_after
 from contextlib import contextmanager
@@ -13,6 +13,7 @@ import re
 from uuid import uuid4
 from urllib.parse import urlsplit
 from starlette.datastructures import Headers, MutableHeaders
+from starlette.requests import ClientDisconnect
 from starlette.responses import JSONResponse
 from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -147,6 +148,7 @@ class HTTPSecurityMiddleware:
     def __init__(self, app: ASGIApp, *, timing_directory: Path | None = None,
                  production: bool = False, auth_origins=(), max_uploads: int = 16):
         self.app = app
+        self._production = production
         self._timing_directory = timing_directory
         self._uploads = BoundedSemaphore(max_uploads)
         self._csp = content_security_policy(production=production, auth_origins=auth_origins)
@@ -183,6 +185,7 @@ class HTTPSecurityMiddleware:
         timed = scope.get("path") in TIMED_ROUTES
         timings = RequestStageTimings() if timed else None
         capture_record = None
+        response_started = False
         streaming_response = False
         if timed:
             state = scope.setdefault("state", {})
@@ -190,8 +193,9 @@ class HTTPSecurityMiddleware:
             state["performance_request_id"] = uuid4().hex[:12]
 
         async def secure_send(message: Message):
-            nonlocal capture_record, streaming_response
+            nonlocal capture_record, response_started, streaming_response
             if message["type"] == "http.response.start":
+                response_started = True
                 headers = MutableHeaders(scope=message)
                 streaming_response = headers.get("Content-Type", "").split(";", 1)[0].lower() == "text/event-stream"
                 if timed:
@@ -294,6 +298,21 @@ class HTTPSecurityMiddleware:
         token = _request_timings.set(timings)
         try:
             await self.app(scope, bounded_receive, secure_send)
+        except Exception as exc:
+            if not self._production:
+                raise
+            if isinstance(exc, ClientDisconnect):
+                return
+            request_id = scope["state"].get("performance_request_id") or uuid4().hex[:12]
+            # Keep raw exception messages and paths with record IDs out of production logs.
+            timing_logger.error("request_failure request=%s route=%s error_type=%s response_started=%s",
+                                request_id, scope["path"] if timed else "other", type(exc).__name__, response_started)
+            if response_started:
+                # The server must close an incomplete response. Give it a safe exception to log.
+                raise RuntimeError("The HTTP response ended unexpectedly.") from None
+            await JSONResponse({"detail": "Something went wrong. Please try again."}, status_code=500,
+                               headers={"X-Request-ID": request_id})(scope, bounded_receive, secure_send)
+            return
         finally:
             _request_timings.reset(token)
         if capture_record is not None:
