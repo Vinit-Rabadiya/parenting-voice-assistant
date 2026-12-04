@@ -101,15 +101,17 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
   const [question, setQuestion] = useState("");
   const [routine, setRoutine] = useState("");
   const [voiceBusy, setVoiceBusy] = useState(false);
-  const [voiceActionStatus, setVoiceActionStatus] = useState("");
+  const [voiceActionStatus, setVoiceActionStatus] = useState(null);
+  const [voicePlaybackRequest, setVoicePlaybackRequest] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [vaccinesOpen, setVaccinesOpen] = useState(false);
   const threadRef = useRef(null);
   const lastScrollTarget = useRef(null);
   const composerRef = useRef(null);
   const playbackButtonRef = useRef(null);
-  const requestedPlayback = useRef(false);
+  const handledVoicePlayback = useRef(null);
   const playbackMessage = chat.messages.findLast(message => message.role === "assistant" && !message.pending);
+  const voiceFeedback = voiceActionStatus?.conversationId === chat.conversationId ? voiceActionStatus?.message : "";
   const lastMessageId = chat.messages.at(-1)?.id;
   useEffect(() => {
     const thread = threadRef.current;
@@ -131,46 +133,57 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
     input.style.height = `${Math.min(input.scrollHeight, 120)}px`;
   }, [question]);
   useEffect(() => {
-    if (!isActive) requestedPlayback.current = false;
-    if (voiceBusy || !requestedPlayback.current) return;
-    requestedPlayback.current = false;
+    if (!voicePlaybackRequest || handledVoicePlayback.current === voicePlaybackRequest) return;
+    const sameReply = isActive && !readOnly && voicePlaybackRequest.conversationId === chat.conversationId
+      && voicePlaybackRequest.messageId === playbackMessage?.id;
+    if (sameReply && voiceBusy) return;
+    handledVoicePlayback.current = voicePlaybackRequest;
+    if (!sameReply) return;
     const button = playbackButtonRef.current;
     if (button && !button.disabled && button.getAttribute("aria-label") === "Listen") button.click();
-  }, [isActive, voiceActionStatus, voiceBusy]);
+  }, [chat.conversationId, isActive, playbackMessage?.id, readOnly, voiceBusy, voicePlaybackRequest]);
+
+  function updateQuestion(text) {
+    setQuestion(text);
+    setVoiceActionStatus(null);
+  }
+
+  function reportVoiceAction(message) {
+    setVoiceActionStatus({ conversationId: chat.conversationId, message });
+  }
 
   async function submit(event) {
     event.preventDefault();
     if (readOnly || chat.busy || voiceBusy || question.trim().length < 2 || question.length > 1200) return;
     stopGuidanceAudio();
     const message = question.trim();
-    setQuestion("");
+    updateQuestion("");
     await chat.submit(message, routine, "KE");
   }
 
   function handleTranscript(text) {
     if (!isActive || readOnly) return;
+    setVoicePlaybackRequest(null);
     const phrase = text.trim().toLowerCase().replace(/[.!]$/, "").trim();
     const action = voiceActions.get(phrase);
     if (action === "emergency" && onOpenEmergency) {
       onOpenEmergency();
-      setVoiceActionStatus("Emergency contacts opened.");
+      reportVoiceAction("Emergency contacts opened.");
     } else if (action === "history") {
       setSidebarOpen(true);
-      setVoiceActionStatus("Conversation history opened.");
+      reportVoiceAction("Conversation history opened.");
     } else if (action === "read") {
       if (playbackMessage) {
-        requestedPlayback.current = true;
-        setVoiceActionStatus("Reading the latest reply.");
+        setVoicePlaybackRequest({ conversationId: chat.conversationId, messageId: playbackMessage.id });
+        reportVoiceAction("Reading the latest reply.");
       } else {
-        setVoiceActionStatus("There is no reply to read yet.");
+        reportVoiceAction("There is no reply to read yet.");
       }
     } else if (action === "stop") {
-      requestedPlayback.current = false;
       stopGuidanceAudio();
-      setVoiceActionStatus("Audio stopped.");
+      reportVoiceAction("Audio stopped.");
     } else {
-      setQuestion(text);
-      setVoiceActionStatus("");
+      updateQuestion(text);
     }
   }
 
@@ -180,7 +193,7 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
       <div className="sidebar-brand">Caregiver coaching</div>
       <section className="conversation-history" aria-label="Conversations">
         <button type="button" disabled={readOnly || chat.busy || voiceBusy} onClick={() => {
-          chat.newChat(); setQuestion(""); setRoutine(""); setSidebarOpen(false);
+          chat.newChat(); updateQuestion(""); setRoutine(""); setSidebarOpen(false);
         }}>New chat</button>
         <h2 className="history-label">Your conversations</h2>
         {chat.loading && <p role="status">Loading conversations…</p>}
@@ -190,7 +203,7 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
         <ul className="conversation-list">{chat.conversations.map((item) => <ConversationListItem
           key={item.id} conversation={item} active={chat.conversationId === item.id} workspaceActive={isActive}
           disabled={chat.busy || voiceBusy} onDelete={chat.remove}
-          onOpen={async (id) => { if (await chat.open(id)) { setQuestion(""); setSidebarOpen(false); } }} />)}</ul>
+          onOpen={async (id) => { if (await chat.open(id)) { updateQuestion(""); setSidebarOpen(false); } }} />)}</ul>
         {chat.moreConversations && <button type="button" disabled={chat.busy || voiceBusy} onClick={chat.loadOlderConversations}>Load older conversations</button>}
       </section>
       <div className="sidebar-profile">{profileControls}</div>
@@ -204,7 +217,7 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
           onAsk={text => {
             if (readOnly || chat.busy || voiceBusy || question.trim()) return;
             chat.newChat();
-            setQuestion(text); setRoutine("");
+            updateQuestion(text); setRoutine("");
             setSidebarOpen(false);
             setTimeout(() => composerRef.current?.focus(), 0);
           }} />}
@@ -237,7 +250,7 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
               event.preventDefault();
               if (!event.repeat) event.currentTarget.form?.requestSubmit();
             }}
-            onChange={(event) => setQuestion(event.target.value)} placeholder="Type a message, or use the microphone…" />
+            onChange={(event) => updateQuestion(event.target.value)} placeholder="Type a message, or use the microphone…" />
           <details className="composer-options"><summary aria-label="Care options">＋</summary>
             <div className="composer-option-fields">
               <label htmlFor={routineId}>Routine (optional)</label>
@@ -258,7 +271,7 @@ function ConversationWorkspace({ child, userId, onBusyChange, profileControls, r
           </div>
           <p className="composer-help" aria-live="polite">{voiceBusy
             ? "Voice input in progress. Your words will appear here for review."
-            : voiceActionStatus || "Record up to 30 seconds. Review and edit your words here before sending."}</p>
+            : voiceFeedback || "Record up to 30 seconds. Review and edit your words here before sending."}</p>
         </form>
         {chat.error && <><p role="alert">{chat.error}</p>
           {chat.conversationId && <button type="button" disabled={chat.busy || voiceBusy}
