@@ -26,14 +26,25 @@ had started. A failure before headers returns a generic HTTP 500 with the same
 request ID. A failure during a streamed response ends that response. Use the
 request ID to correlate the failure with timing logs.
 
-Start with a monitored rehearsal baseline on the application revision under
-test. For the rehearsal, review 5xx totals and time-to-ready after deployment.
-For regular traffic, propose a baseline-derived p90 coaching latency threshold
-and an elevated 5xx threshold with a minimum request count. For example, review
-three or more 5xx responses over five minutes before enabling notifications.
-Distinguish opt-in daily limits and provider quota responses from server errors.
-Include the revision and aggregate values in an alert. Confirm a recipient and
-cost estimate before creating an action group.
+## Azure alert rules
+
+The [alert template](../infra/azure-alerts.json) targets the existing Container
+App and Log Analytics workspace. It defines two disabled rules by default.
+
+- **Server errors.** At least three HTTP 5xx responses from one revision in five
+  minutes by default. HTTP 429 responses are outside this metric filter.
+- **Coaching latency.** The p90 server response completion time for one revision
+  exceeds `coachingP90ThresholdMs` over 15 minutes. The rule requires at least ten
+  completed responses by default. The `coaching_completed` log is emitted after
+  the final response body on successful JSON requests and completed streams.
+  It contains only elapsed seconds. Browser playback and recording time are
+  measured separately.
+
+Set `coachingP90ThresholdMs` from a baseline on the deployed revision. Set
+`enabled=true` when creating or updating the rules to evaluate them. Supply the
+resource ID of an existing Azure Monitor action group using `actionGroupId` to
+send notifications. The group owner should confirm recipients and monitoring
+costs. The alert results contain revision and aggregate values.
 
 [Azure Container Apps metrics](https://learn.microsoft.com/azure/container-apps/metrics) ·
 [Azure alert setup](https://learn.microsoft.com/azure/container-apps/alerts) ·

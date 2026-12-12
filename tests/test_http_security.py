@@ -11,6 +11,7 @@ from unittest.mock import patch
 import logging
 import json
 import time
+from types import SimpleNamespace
 
 from backend.core.http_security import (
     HTTPSecurityMiddleware, MAX_BODY_BYTES, MAX_JSON_BYTES, RequestStageTimings,
@@ -150,6 +151,43 @@ def test_unhandled_production_stream_error_ends_stream_with_a_redacted_exception
     assert "route=/coach error_type=ValueError response_started=True" in caplog.text
     assert "PRIVATE_STREAM_DETAILS" not in caplog.text
     assert "PRIVATE_STREAM_DETAILS" not in "".join(format_exception(failure.value))
+
+
+@pytest.mark.parametrize(("outcome", "recorded"), [
+    ("json", True), ("completed", True), ("failed", False), ("cancelled", False), ("limited", False),
+])
+def test_production_coaching_latency_records_only_finished_responses(outcome, recorded, caplog, monkeypatch):
+    app = FastAPI()
+    configure_http_security(app, production=True, allowed_hosts=["testserver"])
+    clock = SimpleNamespace(seconds=10.0)
+    monkeypatch.setattr("backend.core.http_security.time", SimpleNamespace(perf_counter=lambda: clock.seconds))
+
+    @app.post("/coach")
+    async def coach(request: Request):
+        clock.seconds += 1.0
+        if outcome == "json":
+            return {"answer": "PRIVATE_REPLY"}
+        if outcome == "limited":
+            raise HTTPException(status_code=429)
+
+        async def events():
+            yield "event: status\ndata: preparing\n\n"
+            assert "coaching_completed" not in caplog.text
+            clock.seconds += 3.0
+            request.state.coaching_stream_outcome = outcome
+            yield "data: PRIVATE_REPLY\n\n"
+
+        return StreamingResponse(events(), media_type="text/event-stream")
+
+    with TestClient(app, base_url="https://testserver") as client:
+        with caplog.at_level(logging.INFO, logger="uvicorn.error.request_timing"):
+            response = client.post("/coach?query=PRIVATE_QUERY", json={"question": "PRIVATE_QUESTION"})
+
+    assert response.status_code == (429 if outcome == "limited" else 200)
+    measurements = [record.message for record in caplog.records if record.message.startswith("coaching_completed")]
+    seconds = 1.0 if outcome == "json" else 4.0
+    assert measurements == ([f"coaching_completed seconds={seconds:.3f}"] if recorded else [])
+    assert all(value not in caplog.text for value in ("PRIVATE_REPLY", "PRIVATE_QUERY", "PRIVATE_QUESTION"))
 
 
 def test_timing_collector_bounds_names_and_rejects_invalid_durations():

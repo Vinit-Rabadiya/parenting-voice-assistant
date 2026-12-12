@@ -1,149 +1,163 @@
 # LittleCare
 
-Voice and text guidance for caregivers of children from birth through the second
-birthday, with Kenya-focused information, source references and optional spoken
-playback. Built with React, FastAPI, Firebase, faster-whisper and Qdrant, using a
-configurable Gemini or Groq generation provider.
+LittleCare gives caregivers English voice and text guidance for children from
+birth through their second birthday. It uses the child's age to tailor everyday
+care information, shows the references used in answers, and provides
+Kenya-specific vaccine education and support contacts.
 
-[Open the demo](https://littlecare.app) | [Release notes](RELEASE.md) |
-[Changelog](CHANGELOG.md) | [Project structure](PROJECT_STRUCTURE.md)
+[Hosted demo](https://littlecare.app) · [Local setup](#local-setup) ·
+[Documentation](#documentation) · [Release notes](RELEASE.md) ·
+[Changelog](CHANGELOG.md)
 
-The demo is for fictional profiles and non-personal example messages. A real
-caregiver pilot requires reviewed provider processing arrangements and a matching
-privacy notice; see [deployment modes](docs/deployment.md#deployment-modes).
-The hosted app can be unavailable while stopped. The deployed commit and provider
-account settings were not verified as part of this documentation update.
+Use fictional profiles and example messages in the demo. A pilot with real
+caregivers requires reviewed provider processing arrangements and a matching
+privacy notice. See [deployment modes](docs/deployment.md#deployment-modes).
 
-## What it does
+## Features
 
-- Verified sign-in, optional caregiver MFA, private child profiles and saved chats.
-- English voice recording up to 30 seconds, editable transcripts and typed input.
-- Age-aware guidance, follow-ups, expandable sources and Listen/Stop playback.
-- Fixed urgent-care routing and local language checks before ordinary generation.
-- Kenya vaccine education, source-linked timing information and emergency contacts.
-- Optional feedback, versioned processing consent and account/data deletion.
-- Administrator improvement cases for reviewed corrections, evaluation evidence and release records.
+- Record up to 30 seconds of English audio, review and edit the transcript, or
+  type a message directly.
+- Ask age-aware follow-up questions, expand source references, and listen to
+  replies using browser speech playback.
+- Sign in with a verified account, enable optional multifactor authentication
+  (MFA), and manage private child profiles and saved conversations.
+- Manage processing consent, share optional feedback, and delete account data.
+  Administrators can record reviewed corrections, evaluation evidence, and
+  release decisions.
 
-Voice transcription stays fixed to English. The current development checkout
-checks typed messages and edited transcripts locally and returns an
-English/Kiswahili notice when it identifies unsupported input. Coaching remains
-English-only. Recognized urgent reports retain their fixed referral.
-
-Generated answers can contain errors. This system does not diagnose, prescribe,
-interpret test results or provide a complete emergency assessment. Source links
-and automated tests do not establish clinical validation.
-
-## How it works
-
-```mermaid
-flowchart LR
-    A[Voice] --> B[English transcript]
-    B --> C[Review and send]
-    D[Typed message] --> C
-    C --> E[Profile age and safety checks]
-    E --> F{Route}
-    F -->|Urgent or unsupported| G[Fixed response]
-    F -->|Supported| H[References and provider generation]
-    H --> I[Output checks]
-    I --> J[Save and display]
-    G --> J
-    J --> K[Optional browser playback]
-```
-
-The default speech model is pretrained Whisper `base` on CPU with INT8. Speech
-playback uses the browser's `speechSynthesis`. Coaching can use cautious general
-information when reference coverage is incomplete. Details are in the
-[caregiver workflow guide](docs/product-workflow.md).
+Coaching is offered in English. The app checks submitted text, including edited
+transcripts, and shows an English/Kiswahili notice for detected unsupported input.
+Recognized urgent reports receive a fixed referral before ordinary generation.
+Generated answers can contain errors. Diagnosis, prescribing, test-result
+interpretation, and comprehensive emergency assessment are outside the app's
+scope. See [safety and language boundaries](docs/safety.md).
 
 ## Local setup
 
-Use Python 3.12 or 3.13 and Node.js 22. You need Firebase Authentication/Firestore,
-a populated Qdrant collection and credentials for the enabled generation provider.
-Commands below run from the repository root after cloning this repository.
+Use **Python 3.12 or 3.13** and **Node.js 22 with npm**. To run the app, you
+also need Firebase Authentication and Firestore, a populated Qdrant collection,
+and credentials for the configured Gemini or Groq provider.
 
-For a new checkout on Windows PowerShell:
+```bash
+git clone https://github.com/Vinit-Rabadiya/parenting-voice-assistant.git
+cd parenting-voice-assistant
+```
+
+Run the remaining commands from the repository root.
+
+### 1. Install dependencies
+
+**Windows PowerShell**
 
 ```powershell
 python -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 npm.cmd ci --include=optional
 npm.cmd --prefix frontend ci --include=optional
-Copy-Item .env.example .env
-Copy-Item frontend/.env.example frontend/.env.local
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path -LiteralPath frontend/.env.local)) { Copy-Item frontend/.env.example frontend/.env.local }
 ```
 
-For a new checkout on macOS/Linux:
+**macOS and Linux**
 
 ```bash
 python3 -m venv venv
 ./venv/bin/python -m pip install -r requirements-dev.txt
 npm ci --include=optional
 npm --prefix frontend ci --include=optional
-cp .env.example .env
-cp frontend/.env.example frontend/.env.local
+[ -f .env ] || cp .env.example .env
+[ -f frontend/.env.local ] || cp frontend/.env.example frontend/.env.local
 ```
 
-Copy environment templates only for a new checkout; edit existing files instead
-of replacing credentials. Configure Firebase, the reference collection and the
-provider using the [complete setup guide](docs/setup.md) and
-[environment template](.env.example). Use fictional data during development.
+### 2. Configure services
 
-Start the backend and frontend in separate terminals:
+The installation commands create local configuration files where needed. Edit
+them with your project's settings.
+
+| Template | Local configuration | Used for |
+| --- | --- | --- |
+| [.env.example](.env.example) | `.env` | Firebase Admin, Qdrant, and the generation provider |
+| [frontend/.env.example](frontend/.env.example) | `frontend/.env.local` | Firebase web app configuration |
+
+Follow the [setup guide](docs/setup.md) to configure the services and
+[prepare the reference index](docs/setup.md#4-prepare-the-reference-index)
+if you need a new collection.
+
+### 3. Start both services
+
+**Backend terminal** on Windows PowerShell.
 
 ```powershell
 .\venv\Scripts\python.exe -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
-npm.cmd run dev:frontend
 ```
+
+**Backend terminal** on macOS and Linux.
 
 ```bash
 ./venv/bin/python -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
-npm run dev:frontend
 ```
 
-Wait for backend startup, then open http://localhost:5173/. API schemas are at
-http://127.0.0.1:8000/docs. The first Whisper load may download model weights.
-A liveness response does not verify external-service credentials or connectivity.
+Once the backend has started, run `npm.cmd run dev:frontend` on Windows
+PowerShell or `npm run dev:frontend` on macOS and Linux in a second terminal.
+The first backend startup may download Whisper model weights.
 
-## Verification and evaluation
+Open the [local app](http://localhost:5173/) or the
+[interactive API documentation](http://127.0.0.1:8000/docs).
 
-```powershell
-npm.cmd run check
+## Architecture
+
+| Layer | Implementation |
+| --- | --- |
+| Web app | React and Vite with the browser's `speechSynthesis` for playback |
+| API | FastAPI with Firebase Authentication and Firestore |
+| Transcription | Pretrained Whisper `base` via faster-whisper on CPU with INT8 |
+| References and generation | Age-filtered Qdrant retrieval with a configurable Gemini or Groq provider |
+
+```mermaid
+flowchart LR
+    A["Voice recording"] --> B["Review English transcript"]
+    B --> D["Submit message"]
+    C["Typed message"] --> D
+    D --> E{"Profile scope and input checks"}
+    E -->|"Fixed response"| F["Display reply"]
+    E -->|"Coaching"| G["Retrieve references and generate guidance"]
+    G --> H["Check generated output"]
+    H --> F
+    F --> I["Optional browser playback"]
 ```
 
-On macOS/Linux, use `npm run check`. This runs Python/frontend lint, backend and
-frontend tests, audio-format tests and the frontend production build. CI also
-runs the fixed child-danger and language development gates and the fixture-corpus
-age check. These checks are not independent clinical or speech-accuracy studies.
+The coaching path can provide cautious general information when references are
+limited. See the [caregiver workflow](docs/product-workflow.md) and
+[repository map](PROJECT_STRUCTURE.md).
 
-The speech evaluator and document notes are ready. Accuracy on Kenyan caregiver
-speech remains unmeasured; the generic JFK smoke test checks the tooling only.
-Independent qualified review of the advice has not yet been completed. See the
-[evaluation status guide](docs/evaluation.md) for evidence and limitations.
+## Checks and evaluation
+
+Run `npm.cmd run check` on Windows PowerShell or `npm run check` on macOS
+and Linux. The command runs Python and frontend lint, backend and frontend
+tests, and the production frontend build. The [CI workflow](.github/workflows/ci.yml)
+also runs the fixed child-danger and language regression gates, the
+fixture-corpus age check, and a frontend-to-API conversation test.
+
+The speech evaluator has been exercised on a generic fixture. Kenyan-caregiver
+speech accuracy remains unmeasured. Independent qualified review of the advice
+is pending. The [evaluation guide](docs/evaluation.md) explains what each
+recorded result measures.
 
 ## Documentation
 
-| Guide | Contents |
+| Topic | Guides |
 | --- | --- |
-| [Setup](docs/setup.md) | Environment, Firebase, index preparation and service lifecycle |
-| [Caregiver workflow](docs/product-workflow.md) | Profiles, chats, coverage, vaccines and playback |
-| [API](docs/api.md) | Routes, authentication and conversation context |
-| [Privacy and retention](docs/privacy.md) | Data flows, consent, deletion and provider boundaries |
-| [Safety](docs/safety.md) | Input routing, language boundary and output checks |
-| [Streaming](docs/streaming.md) | Provider failover, cancellation and timing |
-| [Administration](docs/administration.md) | Feedback access and the [review-to-release loop](docs/feedback-loop.md) |
-| [Deployment](docs/deployment.md) | Demo/pilot modes, containers, hosting and provider confirmations |
-| [Hosting](docs/hosting.md) | Container verification, Azure workflows and domain operation |
-| [Evaluation](docs/evaluation.md) | Recorded evidence, speech status and remaining validation |
-| [Experiments](docs/experiments.md) | Reproducibility, historical records and evaluation metadata |
-| [Sofia integration](docs/sofia-integration.md) | Profile, age, retrieval and safety mapping for the project write-up |
-| [Troubleshooting](docs/troubleshooting.md) | Common setup and runtime problems |
-
-[Source preparation](data/README.md), [speech evaluation](eval/stt/README.md),
-[working workflow](docs/working-workflow.md) and the
-[performance report](PERFORMANCE_REPORT.md) provide supporting detail.
+| Setup and operation | [Local setup](docs/setup.md) · [Troubleshooting](docs/troubleshooting.md) |
+| Product and API | [Caregiver workflow](docs/product-workflow.md) · [API reference](docs/api.md) · [Streaming](docs/streaming.md) |
+| Safety and data handling | [Safety](docs/safety.md) · [Privacy and retention](docs/privacy.md) |
+| Deployment and hosting | [Demo and pilot deployment](docs/deployment.md) · [Hosting](docs/hosting.md) · [Monitoring](docs/operations-monitoring.md) |
+| Administration | [Administrator access](docs/administration.md) · [Feedback and release review](docs/feedback-loop.md) |
+| Reference corpus | [Source preparation and indexing](data/README.md) |
+| Evaluation | [Evidence summary](docs/evaluation.md) · [Safety checks](eval/README.md) · [Speech protocol](eval/stt/README.md) · [Experiments](docs/experiments.md) |
+| Project records | [Development workflow](docs/working-workflow.md) · [Sofia integration](docs/sofia-integration.md) · [Performance report](PERFORMANCE_REPORT.md) |
 
 ## License
 
-Original project code uses the [ISC License](LICENSE). Reference materials,
-source-derived summaries, dependencies and models have separate terms; see
-[NOTICE](NOTICE). The code license does not grant rights to the reference corpus.
+Original project code is licensed under the [ISC License](LICENSE). Reference
+materials, source-derived summaries, dependencies, and models are governed by
+their own terms. See [NOTICE](NOTICE) for attribution and reuse details.

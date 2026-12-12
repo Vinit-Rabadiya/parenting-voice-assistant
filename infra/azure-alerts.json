@@ -1,0 +1,131 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "appName": {
+      "type": "string",
+      "defaultValue": "littlecare-app",
+      "allowedValues": ["littlecare-app"]
+    },
+    "logsWorkspaceName": {
+      "type": "string",
+      "defaultValue": "workspaceparentingvoicerg948b"
+    },
+    "logAlertLocation": {
+      "type": "string",
+      "defaultValue": "uaenorth",
+      "metadata": { "description": "Azure region of the selected Log Analytics workspace." }
+    },
+    "enabled": {
+      "type": "bool",
+      "defaultValue": false
+    },
+    "serverErrorThreshold": {
+      "type": "int",
+      "defaultValue": 3,
+      "minValue": 1
+    },
+    "coachingP90ThresholdMs": {
+      "type": "int",
+      "minValue": 1,
+      "metadata": { "description": "Set from completed coaching requests on the revision being monitored." }
+    },
+    "minimumCoachingRequests": {
+      "type": "int",
+      "defaultValue": 10,
+      "minValue": 1
+    },
+    "actionGroupId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": { "description": "Optional resource ID of an existing Azure Monitor action group." }
+    }
+  },
+  "variables": {
+    "appId": "[resourceId('Microsoft.App/containerApps', parameters('appName'))]",
+    "workspaceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('logsWorkspaceName'))]",
+    "coachingQueryLines": [
+      "ContainerAppConsoleLogs_CL",
+      "| where TimeGenerated >= ago(15m) and ContainerAppName_s == \"{0}\"",
+      "| where Log_s contains_cs \"coaching_completed seconds=\"",
+      "| extend Milliseconds = 1000.0 * extract(@\"coaching_completed seconds=([0-9]+[.][0-9]+)$\", 1, Log_s, typeof(real))",
+      "| where isnotnull(Milliseconds) and isnotempty(RevisionName_s)",
+      "| summarize P90Milliseconds=percentile(Milliseconds, 90), CompletedRequests=count() by RevisionName_s",
+      "| where CompletedRequests >= {1}",
+      "| project RevisionName_s, P90Milliseconds"
+    ],
+    "coachingQuery": "[format(join(variables('coachingQueryLines'), '\n'), parameters('appName'), parameters('minimumCoachingRequests'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Insights/metricAlerts",
+      "apiVersion": "2018-03-01",
+      "name": "[format('{0}-server-errors', parameters('appName'))]",
+      "location": "global",
+      "properties": {
+        "description": "HTTP 5xx responses by Container App revision over five minutes.",
+        "enabled": "[parameters('enabled')]",
+        "severity": 2,
+        "scopes": ["[variables('appId')]"],
+        "evaluationFrequency": "PT1M",
+        "windowSize": "PT5M",
+        "autoMitigate": true,
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "name": "ServerErrors",
+              "criterionType": "StaticThresholdCriterion",
+              "metricNamespace": "Microsoft.App/containerapps",
+              "metricName": "Requests",
+              "timeAggregation": "Total",
+              "operator": "GreaterThanOrEqual",
+              "threshold": "[parameters('serverErrorThreshold')]",
+              "dimensions": [
+                { "name": "statusCodeCategory", "operator": "Include", "values": ["5xx"] },
+                { "name": "revisionName", "operator": "Include", "values": ["*"] }
+              ]
+            }
+          ]
+        },
+        "actions": "[if(empty(parameters('actionGroupId')), json('[]'), createArray(createObject('actionGroupId', parameters('actionGroupId'))))]"
+      }
+    },
+    {
+      "type": "Microsoft.Insights/scheduledQueryRules",
+      "apiVersion": "2023-12-01",
+      "name": "[format('{0}-coaching-latency', parameters('appName'))]",
+      "location": "[parameters('logAlertLocation')]",
+      "kind": "LogAlert",
+      "properties": {
+        "description": "P90 server response completion time for coaching, by Container App revision.",
+        "displayName": "[format('{0} coaching latency', parameters('appName'))]",
+        "enabled": "[parameters('enabled')]",
+        "severity": 3,
+        "scopes": ["[variables('workspaceId')]"],
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "autoMitigate": true,
+        "skipQueryValidation": false,
+        "criteria": {
+          "allOf": [
+            {
+              "query": "[variables('coachingQuery')]",
+              "metricMeasureColumn": "P90Milliseconds",
+              "timeAggregation": "Maximum",
+              "operator": "GreaterThan",
+              "threshold": "[parameters('coachingP90ThresholdMs')]",
+              "dimensions": [
+                { "name": "RevisionName_s", "operator": "Include", "values": ["*"] }
+              ],
+              "failingPeriods": { "numberOfEvaluationPeriods": 1, "minFailingPeriodsToAlert": 1 }
+            }
+          ]
+        },
+        "actions": {
+          "actionGroups": "[if(empty(parameters('actionGroupId')), json('[]'), createArray(parameters('actionGroupId')))]"
+        }
+      }
+    }
+  ]
+}

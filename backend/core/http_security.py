@@ -182,10 +182,12 @@ class HTTPSecurityMiddleware:
         # Mounts may copy the ASGI scope; share the state mapping with the static
         # host so only its validated public assets can opt into caching.
         scope.setdefault("state", {})
-        timed = scope.get("path") in TIMED_ROUTES
+        path = scope.get("path")
+        timed = path in TIMED_ROUTES
+        coaching = path in COACH_ROUTES
         timings = RequestStageTimings() if timed else None
         capture_record = None
-        response_started = False
+        response_status = None
         streaming_response = False
         if timed:
             state = scope.setdefault("state", {})
@@ -193,9 +195,9 @@ class HTTPSecurityMiddleware:
             state["performance_request_id"] = uuid4().hex[:12]
 
         async def secure_send(message: Message):
-            nonlocal capture_record, response_started, streaming_response
+            nonlocal capture_record, response_status, streaming_response
             if message["type"] == "http.response.start":
-                response_started = True
+                response_status = message["status"]
                 headers = MutableHeaders(scope=message)
                 streaming_response = headers.get("Content-Type", "").split(";", 1)[0].lower() == "text/event-stream"
                 if timed:
@@ -208,9 +210,9 @@ class HTTPSecurityMiddleware:
                     headers["X-Request-ID"] = request_id
                     # The path is from a fixed set; queries, identities and text are excluded.
                     timing_logger.info("request_timing request=%s route=%s status=%d seconds=%.3f",
-                                       request_id, scope["path"], message["status"], seconds)
-                    if scope["path"] in COACH_ROUTES and self._timing_directory is not None:
-                        capture_record = {"request_id": request_id, "route": scope["path"],
+                                       request_id, path, response_status, seconds)
+                    if coaching and self._timing_directory is not None:
+                        capture_record = {"request_id": request_id, "route": path,
                                           "status": message["status"], "total_ms": round(seconds * 1000, 1),
                                           "stages_ms": timings.snapshot()}
                 headers["Cache-Control"] = (
@@ -235,6 +237,10 @@ class HTTPSecurityMiddleware:
                 if scope.get("scheme") == "https":
                     headers["Strict-Transport-Security"] = "max-age=31536000"
             await send(message)
+            if (self._production and coaching and response_status == 200
+                    and message["type"] == "http.response.body" and not message.get("more_body", False)
+                    and (not streaming_response or scope["state"].get("coaching_stream_outcome") == "completed")):
+                timing_logger.info("coaching_completed seconds=%.3f", time.perf_counter() - started)
 
         async def reject(status: int, detail: str):
             await JSONResponse({"detail": detail}, status_code=status,
@@ -304,9 +310,10 @@ class HTTPSecurityMiddleware:
             if isinstance(exc, ClientDisconnect):
                 return
             request_id = scope["state"].get("performance_request_id") or uuid4().hex[:12]
+            response_started = response_status is not None
             # Keep raw exception messages and paths with record IDs out of production logs.
             timing_logger.error("request_failure request=%s route=%s error_type=%s response_started=%s",
-                                request_id, scope["path"] if timed else "other", type(exc).__name__, response_started)
+                                request_id, path if timed else "other", type(exc).__name__, response_started)
             if response_started:
                 # The server must close an incomplete response. Give it a safe exception to log.
                 raise RuntimeError("The HTTP response ended unexpectedly.") from None

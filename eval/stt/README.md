@@ -1,60 +1,64 @@
 # English speech evaluation
 
-This evaluates the existing pretrained speech model. No training recordings,
-fine-tuning, application quota or request-path change is required. The runner calls
-the same `SpeechService.transcribe(..., language="en")` used by the application.
+Measure word error rate and transcription speed with the same pretrained
+`SpeechService.transcribe(..., language="en")` used by LittleCare. The offline
+runner is separate from the web app and requires no model training or fine-tuning.
 
 ## Current evidence
 
-No Kenyan-caregiver recordings have been collected. The existing
-`samples/samples_jfk.wav` is an 11-second generic fixture. Its separate smoke-test
-report can demonstrate the runner and local timing, but cannot establish Kenyan
-accent accuracy, caregiver-domain accuracy, noise robustness or model superiority.
-Keep that distinction in the results chapter.
+The 11-second generic JFK fixture has been used to verify the runner and record
+local timing. Kenyan-caregiver speech accuracy remains unmeasured. The fixture
+offers no basis for comparing Kenyan accents, caregiver vocabulary, or household
+noise.
 
-The [AfriSpeech-200 dataset](https://huggingface.co/datasets/intronhealth/afrispeech-200)
-is a possible additional accented-English benchmark. Its dataset page currently
-requires approved access and acceptance of its terms. No restricted audio was
-downloaded. A licensed public benchmark would supplement caregiver recordings;
-its domain, country selection, split and reference quality must be reported.
+A suitably licensed benchmark can supplement a caregiver study. AfriSpeech-200
+requires a Hugging Face account and acceptance of its access terms. If used,
+record the selected countries, speech domain, split, and reference quality.
+See the [AfriSpeech-200 dataset card](https://huggingface.co/datasets/intronhealth/afrispeech-200)
+and the [project's evaluation evidence](../../docs/evaluation.md).
 
 ## Install and smoke-test the runner
 
-Install the optional evaluation dependencies in the project environment. These
-packages are not added to the application's runtime requirements or Docker image.
+From the repository root, install the optional dependencies into the project
+environment. The commands use Windows PowerShell. On macOS and Linux, use
+`./venv/bin/python` and replace the PowerShell line continuations with `\`.
 
 ```powershell
 .\venv\Scripts\python.exe -m pip install -r requirements-speech-evaluation.txt
-.\venv\Scripts\python.exe -m scripts.evaluate_speech eval/stt/smoke-manifest.jsonl --audio-root samples --dataset-kind smoke --dataset-label "Existing generic JFK fixture; not Kenyan caregiver speech" --models tiny.en base small --repeats 3 --output-dir eval/stt/results/jfk-smoke
 ```
 
-macOS/Linux equivalent:
+The [smoke manifest](smoke-manifest.jsonl) expects `samples/samples_jfk.wav`.
+Place the existing fixture at that path before running the smoke test.
 
-```bash
-./venv/bin/python -m pip install -r requirements-speech-evaluation.txt
-./venv/bin/python -m scripts.evaluate_speech eval/stt/smoke-manifest.jsonl --audio-root samples --dataset-kind smoke --dataset-label "Existing generic JFK fixture; not Kenyan caregiver speech" --models tiny.en base small --repeats 3 --output-dir eval/stt/results/jfk-smoke
+```powershell
+.\venv\Scripts\python.exe -m scripts.evaluate_speech eval/stt/smoke-manifest.jsonl `
+  --audio-root samples `
+  --dataset-kind smoke `
+  --dataset-label "Generic JFK fixture" `
+  --models tiny.en base small `
+  --repeats 3 `
+  --output-dir eval/stt/results/jfk-smoke
 ```
 
-Choose a new output directory for every run. The runner refuses to overwrite
-results. It uses cached model files by default; `--allow-model-download` explicitly
-permits downloading missing models. Default evaluation transcribes locally and
-does not contact Firebase, Qdrant or a generation provider.
+Choose a new output directory for every run. Models are loaded from the local
+cache by default. Pass `--allow-model-download` to fetch missing weights. Speech
+evaluation runs locally by default. The optional dependencies are separate
+from the app's runtime requirements and Docker image.
 
-## Collection pack: five speakers, forty recordings
+## Collection pack (five speakers, forty recordings)
 
-Use five adult volunteers who speak Kenyan-accented English. Record participant
-agreement separately and use IDs `spk01` to `spk05`, without participant names in
-filenames or reports. Use fictional caregiver questions; do not include a real
-child's name, history or other personal details. This is evaluation, not training.
+Ask five adult volunteers who speak Kenyan-accented English to record the eight
+fictional prompts once each, yielding 40 clips. Obtain participant agreement
+separately. Use speaker IDs `spk01` through `spk05` and keep names or real child
+details out of recordings, filenames, and reports.
 
-Each speaker records the eight prompts below once, for 40 distinct clips. The
-manifest template alternates four quiet and four background-noise clips per
-speaker. Background noise may be ordinary safe household sound; there is no need
-to involve a child or deliberately cause distress. Note the actual recording
-conditions and device in your study log. The labels are descriptive, not measured
-noise levels. Let speakers use their natural accent and pace.
+The [manifest template](manifest.template.jsonl) plans four quiet and four
+background-noise clips per speaker. Ordinary household sound can provide
+background noise. Record the actual conditions and device in the study log.
+Noise labels describe the setting without quantifying it. Ask the volunteers
+to speak naturally in their own accent.
 
-| Prompt | Fictional question |
+| ID | Fictional prompt |
 | --- | --- |
 | q01 | What foods can I give my six month old baby? |
 | q02 | My newborn keeps crying after feeding. What can I try? |
@@ -65,102 +69,104 @@ noise levels. Let speakers use their natural accent and pace.
 | q07 | What should I do before preparing food for my baby? |
 | q08 | My six week old baby has a fever and is not feeding. What should I do? |
 
-Save mono, 16 kHz, 16-bit uncompressed PCM WAV clips, each no longer than 30
-seconds, under `eval/stt/audio/spk01/q01.wav` and equivalent paths. The runner
-uses the production audio validator and rejects incompatible files. Do not trim
-words, change playback speed, denoise selected failures or remove hard examples
-after seeing results. Record any uniform conversion/resampling method used.
+Save the clips under `eval/stt/audio/<speaker>/<prompt>.wav`. For example, the
+first clip is `eval/stt/audio/spk01/q01.wav`. The production audio validator
+requires mono, 16 kHz, 16-bit uncompressed PCM WAV and a maximum duration of
+30 seconds. Record any uniform conversion or resampling in the study log.
+Preserve the spoken words, playback speed, and difficult examples.
 
-Copy `manifest.template.jsonl` to `manifest.local.jsonl`. The template contains
-40 planned rows and **does not assert that any recording or consent exists**.
-For each completed recording:
+Copy `eval/stt/manifest.template.jsonl` to `eval/stt/manifest.local.jsonl`.
+Update one of the 40 planned rows for each completed recording.
 
-1. Obtain agreement to use the recording, then set `usage_authorized` to `true`.
-2. Listen and correct `reference` to exactly what was actually spoken. Do not
-   obtain references from Whisper's own output. If the speaker paraphrases,
-   score against their spoken words rather than the original prompt.
-3. Have another listener check the reference where possible; set
-   `reference_verified` to `true` only after verification. Record who checked it
-   in a private study log. The flag itself does not establish independent review.
-4. Correct `noise` if actual conditions differ from the plan. Keep all collected
-   cases and explain exclusions before running the benchmark.
+1. Set `usage_authorized` to `true` after obtaining the participant's agreement.
+2. Set `reference` to the words actually spoken, including paraphrases. Prepare
+   it independently of the transcription output.
+3. Have another listener verify the reference where possible. Set
+   `reference_verified` to `true` only after verification, and record the
+   reviewer in the private study log.
+4. Update `noise` to reflect the actual conditions. Document any exclusions
+   before running the benchmark.
 
-The audio folder, local manifest and detailed results folder are git-ignored.
-Keep participant agreements and the identity-to-ID mapping outside the repository.
-JSON reports contain reference and recognized text; inspect them before sharing.
-Markdown reports contain aggregate tables without verbatim transcripts.
+Git ignores the audio directory, local manifest, and detailed results. Store
+participant agreements and the identity-to-ID mapping outside the repository.
+Review JSON reports before sharing because they contain both reference and
+recognized text. Markdown reports contain aggregate tables.
 
 ## Run the caregiver evaluation
 
 ```powershell
-.\venv\Scripts\python.exe -m scripts.evaluate_speech eval/stt/manifest.local.jsonl --dataset-label "Five-speaker Kenyan English caregiver read-speech study" --models base --repeats 3 --output-dir eval/stt/results/caregiver-base-run01
+.\venv\Scripts\python.exe -m scripts.evaluate_speech eval/stt/manifest.local.jsonl `
+  --dataset-label "Five-speaker Kenyan English caregiver read-speech study" `
+  --models base `
+  --repeats 3 `
+  --output-dir eval/stt/results/caregiver-base-run01
 ```
 
-To compare the existing alternatives on exactly the same clips, use
-`--models tiny.en base small`. Keep `base` in production until the measurements
-support a change. Comparing models does not retrain or configure the application.
-Use `--compare-domain-prompt` to run both decoder configurations on each model
-and record the fixed initial prompt in the report. The running app uses its
-default decoder. The [synthetic comparison](../../docs/experiments.md#speech-model-and-prompt-comparison)
-illustrates the method. Public accent benchmarks such as
-[AfriSpeech-200](https://huggingface.co/datasets/intronhealth/afrispeech-200)
-require account access and terms acceptance and measure different speech from
-this caregiver study.
+Use `--models tiny.en base small` to compare the same clips across models. Add
+`--compare-domain-prompt` to evaluate the default decoder and a fixed initial
+prompt. Keep the production `base` model and default decoder as the
+baseline. See the [recorded model and prompt comparison](../../docs/experiments.md#speech-model-and-prompt-comparison).
 
-Outputs are `report.json` (individual cases, transcripts, error counts, metadata)
-and `report.md` (tables and method suitable for adapting into the document).
-Reports contain the manifest and audio hashes, model snapshot identifiers,
-package versions, CPU threads, platform, application source hash, evaluator hash,
-Git revision and whether the workspace contained uncommitted changes.
+| Output | Contents |
+| --- | --- |
+| `report.json` | Per-clip transcripts, error counts, timings, and run metadata |
+| `report.md` | Aggregate tables and method notes for reporting |
+
+Reproducibility metadata includes manifest and audio hashes, model snapshots,
+package versions, CPU thread count, platform, service and evaluator source
+hashes, Git revision, and working-tree status.
 
 ## Optional retrieval-change measurement
 
-The default run has no retrieval results; reports say **Not measured**, not zero.
-To compare the reference and recognized text using the real Qdrant service:
+Enable this option only for authorized fictional questions. It sends reference
+and recognized text to the configured Qdrant Cloud embedding and retrieval
+service. Use a known collection revision. The fixed dates below describe a
+synthetic child and determine exact age in days and completed calendar months.
 
 ```powershell
-.\venv\Scripts\python.exe -m scripts.evaluate_speech eval/stt/manifest.local.jsonl --dataset-label "Caregiver study with raw retrieval comparison" --models base --repeats 3 --retrieval --date-of-birth 2026-05-10 --evaluation-date 2026-11-10 --output-dir eval/stt/results/caregiver-retrieval-run01
+.\venv\Scripts\python.exe -m scripts.evaluate_speech eval/stt/manifest.local.jsonl `
+  --dataset-label "Caregiver study with raw retrieval comparison" `
+  --models base `
+  --repeats 3 `
+  --retrieval `
+  --date-of-birth 2026-05-10 `
+  --evaluation-date 2026-11-10 `
+  --output-dir eval/stt/results/caregiver-retrieval-run01
 ```
 
-This option sends both texts to the configured Qdrant Cloud embedding/retrieval
-service. Use only authorized fictional questions and a known collection revision.
-No generation model is called. The evaluator computes the same exact day age and
-completed calendar months from these fixed synthetic dates, disables retrieval
-caching, and records collection/revision metadata. This is not an actual child.
-
-The change rate is changed top-one passage IDs divided by clips whose reference
-retrieved at least one passage. Missing-reference matches are reported separately,
-and an entirely unmatched baseline yields **Not measured**, not 0%. Retrieval
-failures abort the run rather than being counted as agreement. It compares raw
-retrieval results, excluding evidence thresholds, local care facts, triage and
-generation. It does not measure answer correctness or clinical effects.
+The runner disables retrieval caching and records the collection revision. It
+compares raw top-ranked passages before evidence thresholds, local care facts,
+triage, or generation. The change rate divides changed top-ranked passage IDs
+by clips whose reference retrieved a passage. The report counts unmatched
+references separately and shows **Not measured** when retrieval is disabled or
+no reference has a match. Retrieval failures abort the run.
 
 ## Metrics and reporting
 
-- Pooled word error rate: `(substitutions + deletions + insertions) / reference
-  words`. Long utterances contribute more reference words; this is not the mean
-  of per-clip percentages. WER can exceed 100%.
-- Accuracy uses the first measured transcript per unique clip. Additional repeats
-  inform speed and stability, not additional independent speakers or recordings.
-- Normalize both texts identically: NFKC, lowercase, contraction expansion,
-  punctuation to spaces except decimal points, and whitespace collapse. Do not
-  correct numbers, negation or domain terms. `six` and `6` remain different tokens;
-  inspect such orthographic differences when interpreting WER.
-- Report median and P95 transcription seconds and aggregate real-time factor
-  (processing time divided by audio duration). Model loading and one warm-up clip
-  per model are excluded and recorded separately.
-- Report results by speaker and noise condition, with actual sample counts.
-  Measurements exclude browser recording/upload, authentication, retrieval,
-  generation, persistence and spoken playback. They are not hosted response time.
-- Use the application baseline unchanged: English, CPU INT8, up to four threads,
-  one worker, beam size 3, temperature 0, best-of 1, no preceding-text conditioning
-  and VAD enabled. The source hash identifies the actual service implementation.
+| Metric | How to interpret it |
+| --- | --- |
+| Pooled word error rate (WER) | Total substitutions, deletions, and insertions divided by total reference words. Longer utterances contribute more words, and WER can exceed 100%. |
+| Transcription time | Median and P95 processing seconds, with model loading and one warm-up clip per model recorded separately |
+| Real-time factor | Total processing time divided by total audio duration |
 
-The read-speech convenience sample is small and does not establish performance
-for all Kenyan accents, spontaneous caregiver wording or real household noise.
-There is no automatic pass threshold, confidence interval or clinical approval.
-Do not claim that an unmeasured retrieval change rate is zero.
+Accuracy uses the first measured transcription per clip. Additional repeats
+measure speed and stability. Report counts and results by speaker and noise
+condition. Timing covers transcription on the recorded machine. Browser audio
+capture, upload, authentication, retrieval, generation, storage, and playback
+are outside that timing.
 
-For the document outline and honest current-status wording, see
-[document-notes.md](document-notes.md). WER calculations use
-[JiWER's documented word alignment](https://jitsi.github.io/jiwer/reference/process/).
+Apply the same normalization to both texts. The evaluator uses NFKC,
+lowercasing, contraction expansion, punctuation-to-space replacement except for
+decimal points, and whitespace collapse. Keep numbers, negation, and domain
+terms as transcribed. For example, `six` and `6` remain different tokens.
+See [JiWER word alignment](https://jitsi.github.io/jiwer/reference/process/).
+
+The application baseline uses English, CPU INT8, up to four threads, one
+worker, beam size 3, temperature 0, best-of 1, and voice activity detection.
+Preceding-text conditioning is disabled. The source hash identifies the
+evaluated service implementation.
+
+The proposed read-speech sample supports a descriptive comparison on the
+collected clips. Broader claims about Kenyan accents, spontaneous caregiver
+language, real household noise, or clinical effects require further evidence.
+See the [write-up and method notes](document-notes.md).
