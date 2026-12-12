@@ -1,0 +1,3460 @@
+{
+  "schema_version": 1,
+  "purpose": "Reference-support calibration, separate from permission to answer",
+  "cutoff_decision": {
+    "threshold": 0.5,
+    "recorded_before_fresh_held_out": "2026-10-31T09:20:19.208257+00:00",
+    "action": "retain_existing_setting",
+    "reason": "No tested global cutoff dominates. Lower cutoffs admit more unrelated passages and unsupported exact-outcome requests; higher cutoffs discard useful support. Retain the existing compromise without changing ordinary in-scope answer behavior. Similarity selects candidate reference support, not proof of a claim.",
+    "known_limitations": [
+      "The guarantee request still admits related language-activity context at 0.50; no retrieved passage establishes the requested guarantee.",
+      "The newborn turn-taking positive pool is not retrieved in the top three, and increasing or decreasing a cutoff cannot restore a missing passage.",
+      "The newborn mealtime wording has useful matches below 0.50. Existing application care selection is separate and is not counted as raw vector success.",
+      "Rank-level editorial labels are not independent medical validation; no optimum cutoff or confidence percentage is established."
+    ]
+  },
+  "development": {
+    "schema_version": 2,
+    "timestamp": "2026-10-31T09:17:16.653630+00:00",
+    "configuration": {
+      "collection": "caregiver_guidance_everyday_v4",
+      "embedding_model": "sentence-transformers/all-minilm-l6-v2",
+      "inference": "qdrant cloud",
+      "corpus_path": "data/processed/everyday-release-v4/passages.jsonl",
+      "query_count": 32,
+      "age_policy": "Exact days and completed calendar months from fixed case dates",
+      "split": "development",
+      "corpus_sha256": "776133f6c59bb0e9506071b468f10ae1a14eaa1811bb8d95c73c464dd14a46f9",
+      "queries_path": "data/evaluation/reference-calibration-queries.jsonl",
+      "queries_sha256": "702befeda786b6b663d53c7730134e0fd9ee566964e0d361331738f2b1c56799",
+      "remote_payloads_verified": 216,
+      "evidence_minimum_score": 0.5,
+      "result_limit": 3,
+      "candidate_limit": 15,
+      "reranker": null,
+      "forbidden_ids_origin": "reference-calibration-queries.jsonl; all locally age-ineligible passage IDs"
+    },
+    "machine": {
+      "python": "3.13.7",
+      "platform": "Windows-11-10.0.26300-SP0"
+    },
+    "metrics": {
+      "mean_latency_ms": 2150.7,
+      "min_latency_ms": 318.3,
+      "max_latency_ms": 11675.3,
+      "hit_at_k_mean": 0.8889,
+      "recall_at_k_mean": 0.7716,
+      "age_leakage_total": 0,
+      "mrr": 0.7593,
+      "age_boundary_queries": 0,
+      "age_boundary_passed": 0,
+      "missing_topic_queries": 5,
+      "missing_topic_returned_results": 5,
+      "expected_no_evidence_cases": 5,
+      "expected_no_evidence_rejected": 4,
+      "expected_no_evidence_accepted": 1,
+      "paraphrase_queries": 0,
+      "paraphrase_hit_rate": null
+    },
+    "queries": [
+      {
+        "id": "rc01",
+        "category": "coverage",
+        "query": "What can I serve that is easy for little hands to pick up?",
+        "date_of_birth": "2025-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 548,
+        "completed_months": 18,
+        "child_age_months": 18.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-toddler-foods-nhs-first-foods",
+          "basic-care-toddler-foods-unicef-food-1-2"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-toddler-foods-unicef-food-1-2",
+            "title": "What to feed your child",
+            "score": 0.4727,
+            "source_age_label": "12 to under 25 months",
+            "source_title": "UNICEF: Feeding your baby: 1-2 years",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-1-2-years",
+            "text_sha256": "7f575113b8321343b62ebeb8624fbf40ebb0b2ce6591db54d9f2b20b2b18d759"
+          },
+          {
+            "passage_id": "d2159ef78091ae99ca48",
+            "title": "3 Sorting 2 objects",
+            "score": 0.424,
+            "source_age_label": "18-20 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "702ef4da4dcf36572f31ae75406d234e40582901e65399c859592c18fc5d5dc4"
+          },
+          {
+            "passage_id": "cb19ce2dfe0ad818eec8",
+            "title": "12 months up to 2 years: play",
+            "score": 0.396,
+            "source_age_label": "12 months up to 2 years",
+            "source_title": "Care for Child Development: Counselling Cards",
+            "routines": [
+              "play"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/media/91181/file/4-CCD-Counselling-Cards.pdf",
+            "text_sha256": "3c42cc6e41117796b73e212f8cbb2bf1ffe71be5fcb0dd5204533feac08e7cce"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-toddler-foods-unicef-food-1-2",
+          "d2159ef78091ae99ca48",
+          "cb19ce2dfe0ad818eec8"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 0.5,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 447.5,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc02",
+        "category": "coverage",
+        "query": "What should early feeds consist of before starting solids?",
+        "date_of_birth": "2026-08-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 61,
+        "completed_months": 2,
+        "child_age_months": 2.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-milk-feeding-nhs-first-foods"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-milk-feeding-nhs-first-foods"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-milk-feeding-nhs-first-foods",
+            "title": "Feeding your baby: from 0 to 6 months",
+            "score": 0.6115,
+            "source_age_label": "0 to under 6 months",
+            "source_title": "NHS: Your baby's first solid foods",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/",
+            "text_sha256": "7aac4b41242cea7ad61e844a9aab8b32155efd92a6dfd35eeaaf2d61b83c1114"
+          },
+          {
+            "passage_id": "basic-care-infant-regurgitation-nhs-reflux",
+            "title": "Things you can try; when to get medical help",
+            "score": 0.4276,
+            "source_age_label": "0 to under 12 months",
+            "source_title": "NHS: Reflux in babies",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/conditions/reflux-in-babies/",
+            "text_sha256": "a67c6075d849d84a46ebe306817dee8fdb13b59c979bfb5ee22cdf805875c6cc"
+          },
+          {
+            "passage_id": "basic-care-teething-with-illness-nhs-vomiting",
+            "title": "Urgent advice",
+            "score": 0.3874,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Diarrhoea and vomiting",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/",
+            "text_sha256": "33780b9addffd1cf1c41d6c18d003085b59718e3e4e9d5691b997c0dd9a45851"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-milk-feeding-nhs-first-foods",
+          "basic-care-infant-regurgitation-nhs-reflux",
+          "basic-care-teething-with-illness-nhs-vomiting"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 1883.0,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc03",
+        "category": "coverage",
+        "query": "Milk dribbles back after a feed. What can help?",
+        "date_of_birth": "2026-07-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 92,
+        "completed_months": 3,
+        "child_age_months": 3.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-infant-regurgitation-nhs-reflux",
+            "basic-care-teething-with-illness-nhs-vomiting"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-infant-regurgitation-nhs-reflux"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-infant-regurgitation-nhs-reflux",
+            "title": "Things you can try; when to get medical help",
+            "score": 0.6657,
+            "source_age_label": "0 to under 12 months",
+            "source_title": "NHS: Reflux in babies",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/conditions/reflux-in-babies/",
+            "text_sha256": "a67c6075d849d84a46ebe306817dee8fdb13b59c979bfb5ee22cdf805875c6cc"
+          },
+          {
+            "passage_id": "basic-care-teething-with-illness-nhs-vomiting",
+            "title": "Urgent advice",
+            "score": 0.512,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Diarrhoea and vomiting",
+            "routines": [],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/",
+            "text_sha256": "33780b9addffd1cf1c41d6c18d003085b59718e3e4e9d5691b997c0dd9a45851"
+          },
+          {
+            "passage_id": "basic-care-young-stomach-upset-nhs-vomiting",
+            "title": "Self-care; urgent advice",
+            "score": 0.4436,
+            "source_age_label": "0 to under 12 months",
+            "source_title": "NHS: Diarrhoea and vomiting",
+            "routines": [],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/",
+            "text_sha256": "ef11820fafeb52b0c7879f4fed1325072a1aebb0bda8d2be1cd74e85ff3794b7"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-infant-regurgitation-nhs-reflux",
+          "basic-care-teething-with-illness-nhs-vomiting",
+          "basic-care-young-stomach-upset-nhs-vomiting"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 403.2,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc04",
+        "category": "coverage",
+        "query": "My one-year-old still brings milk back. What should I do?",
+        "date_of_birth": "2025-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 548,
+        "completed_months": 18,
+        "child_age_months": 18.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-older-regurgitation-nhs-reflux",
+            "basic-care-teething-with-illness-nhs-vomiting"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-older-regurgitation-nhs-reflux"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-older-regurgitation-nhs-reflux",
+            "title": "When to get medical help",
+            "score": 0.5609,
+            "source_age_label": "12 to under 25 months",
+            "source_title": "NHS: Reflux in babies",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/conditions/reflux-in-babies/",
+            "text_sha256": "689d1a69407f4098bb601df2639f09a5e642daad48e83e6b8a52f13b1b3049fe"
+          },
+          {
+            "passage_id": "basic-care-teething-with-illness-nhs-vomiting",
+            "title": "Urgent advice",
+            "score": 0.5546,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Diarrhoea and vomiting",
+            "routines": [],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/",
+            "text_sha256": "33780b9addffd1cf1c41d6c18d003085b59718e3e4e9d5691b997c0dd9a45851"
+          },
+          {
+            "passage_id": "b7f13e95fec7eb520e4c",
+            "title": "not breastfeeding: responsive feeding",
+            "score": 0.4253,
+            "source_age_label": "0-24 months",
+            "source_title": "Care for Child Development: Counselling Cards",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/media/91181/file/4-CCD-Counselling-Cards.pdf",
+            "text_sha256": "d8de28d37cafa43a6e801f9b2365a43ec51264236e6aa0e0484c0c30bd585ae1"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-older-regurgitation-nhs-reflux",
+          "basic-care-teething-with-illness-nhs-vomiting",
+          "b7f13e95fec7eb520e4c"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 321.9,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc05",
+        "category": "coverage",
+        "query": "How do I set up a calmer evening for my baby?",
+        "date_of_birth": "2026-07-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 92,
+        "completed_months": 3,
+        "child_age_months": 3.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "c55b3df6a912b97dfc2d",
+            "basic-care-infant-sleep-nhs-sleep-routine",
+            "3b735a6aebb46e2423a9"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-infant-sleep-nhs-sleep-routine",
+          "basic-care-infant-sleep-nhs-safe-sleep"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "c55b3df6a912b97dfc2d",
+            "title": "Establishing a bedtime routine",
+            "score": 0.6291,
+            "source_age_label": "0 to under 24 months",
+            "source_title": "NHS: Helping your baby to sleep",
+            "routines": [
+              "sleep",
+              "reading"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/caring-for-a-newborn/helping-your-baby-to-sleep/",
+            "text_sha256": "71f1104d9ea0c19a3e639456105cfd4cd5e5813633b4640851a76e2ac93a83f6"
+          },
+          {
+            "passage_id": "basic-care-infant-sleep-nhs-sleep-routine",
+            "title": "Night and day; establishing a bedtime routine",
+            "score": 0.5911,
+            "source_age_label": "0 to under 12 months",
+            "source_title": "NHS: Helping your baby to sleep",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/caring-for-a-newborn/helping-your-baby-to-sleep/",
+            "text_sha256": "06396ea4ae1750e7080879e338160304598c18fe535f252af15817b424f06cee"
+          },
+          {
+            "passage_id": "3b735a6aebb46e2423a9",
+            "title": "Reading and feeling fabric books with a young baby",
+            "score": 0.5759,
+            "source_age_label": "0 to under 6 months",
+            "source_title": "NHS: First sounds, 0 to 6 months",
+            "routines": [
+              "reading",
+              "play"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/best-start-in-life/baby/learning-to-talk/first-sounds-0-to-6-months/",
+            "text_sha256": "d58167de0bf9ac136e23f0879b288c28d16a0f9f73bc99cf0f3bd178aac1ab27"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "c55b3df6a912b97dfc2d",
+          "basic-care-infant-sleep-nhs-sleep-routine",
+          "3b735a6aebb46e2423a9"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 0.5,
+        "reciprocal_rank": 0.5,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 318.3,
+        "review_note": "The calm-routine passage outside the original positive pool is relevant; the pool is incomplete."
+      },
+      {
+        "id": "rc06",
+        "category": "coverage",
+        "query": "What can we do to wind down before bed?",
+        "date_of_birth": "2025-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 548,
+        "completed_months": 18,
+        "child_age_months": 18.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-toddler-sleep-nhs-sleep-routine"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-toddler-sleep-nhs-sleep-routine"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-toddler-sleep-nhs-sleep-routine",
+            "title": "Establishing a bedtime routine",
+            "score": 0.5953,
+            "source_age_label": "12 to under 25 months",
+            "source_title": "NHS: Helping your baby to sleep",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/caring-for-a-newborn/helping-your-baby-to-sleep/",
+            "text_sha256": "3ec6976e79cea6b8db876d2bfd75b7685cf339ca5c6bb99abe93e7f17cec49a0"
+          },
+          {
+            "passage_id": "c55b3df6a912b97dfc2d",
+            "title": "Establishing a bedtime routine",
+            "score": 0.4696,
+            "source_age_label": "0 to under 24 months",
+            "source_title": "NHS: Helping your baby to sleep",
+            "routines": [
+              "sleep",
+              "reading"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/caring-for-a-newborn/helping-your-baby-to-sleep/",
+            "text_sha256": "71f1104d9ea0c19a3e639456105cfd4cd5e5813633b4640851a76e2ac93a83f6"
+          },
+          {
+            "passage_id": "861e9f72a15ae10069e2",
+            "title": "Have routines for your child",
+            "score": 0.4275,
+            "source_age_label": "0-24 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "15f72b9c54c752007c5dba981c3d6ca505fe70abcc86e4f32ef37d82543d177a"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-toddler-sleep-nhs-sleep-routine",
+          "c55b3df6a912b97dfc2d",
+          "861e9f72a15ae10069e2"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 340.4,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc07",
+        "category": "coverage",
+        "query": "My toddler has diarrhoea. What can I do while seeking advice?",
+        "date_of_birth": "2025-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 548,
+        "completed_months": 18,
+        "child_age_months": 18.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-teething-with-illness-nhs-vomiting",
+            "basic-care-older-stomach-upset-nhs-vomiting"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-older-stomach-upset-nhs-vomiting"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-teething-with-illness-nhs-vomiting",
+            "title": "Urgent advice",
+            "score": 0.6232,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Diarrhoea and vomiting",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/",
+            "text_sha256": "33780b9addffd1cf1c41d6c18d003085b59718e3e4e9d5691b997c0dd9a45851"
+          },
+          {
+            "passage_id": "basic-care-older-stomach-upset-nhs-vomiting",
+            "title": "Self-care; urgent advice",
+            "score": 0.5766,
+            "source_age_label": "12 to under 25 months",
+            "source_title": "NHS: Diarrhoea and vomiting",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/",
+            "text_sha256": "074ef4d0317ef58605d7c6f4388976d638b28d5c8972e791a92cc8616960a96d"
+          },
+          {
+            "passage_id": "36d1aa66432f1bdcb0ad",
+            "title": "1\u20132 year toddler tips",
+            "score": 0.4823,
+            "source_age_label": "12 to under 24 months",
+            "source_title": "UNICEF: Parenting tips for the first two years",
+            "routines": [
+              "feeding",
+              "bathing",
+              "play"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/parenting/child-development/baby-tips",
+            "text_sha256": "79c590f1fd80938dfc9cf8918bd67068dcc1546464951e0a77f5ad55d7088ee8"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-teething-with-illness-nhs-vomiting",
+          "basic-care-older-stomach-upset-nhs-vomiting",
+          "36d1aa66432f1bdcb0ad"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 0.5,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 319.9,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc08",
+        "category": "coverage",
+        "query": "My infant seems hot. How should I check and get advice?",
+        "date_of_birth": "2026-08-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 61,
+        "completed_months": 2,
+        "child_age_months": 2.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-young-fever-nhs-fever",
+            "basic-care-outside-safety-nhs-sun"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-young-fever-nhs-fever"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-young-fever-nhs-fever",
+            "title": "Checking temperature; getting help",
+            "score": 0.5631,
+            "source_age_label": "0 to under 6 months",
+            "source_title": "NHS: High temperature in children",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/symptoms/fever-in-children/",
+            "text_sha256": "4916b5fc10c47294b773758809e9a0d35b31beb6330cd01dd1760b3f82b8ab19"
+          },
+          {
+            "passage_id": "basic-care-outside-safety-nhs-sun",
+            "title": "Sun safety",
+            "score": 0.5347,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Keeping your baby safe in the sun",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/baby/first-aid-and-safety/safety/safety-in-the-sun/",
+            "text_sha256": "d95f900711434d526e02ea5fb94bb6b5241039c4ce2330068e5a02db0c6f3599"
+          },
+          {
+            "passage_id": "d04b7eb4eded5032583a",
+            "title": "Baby's first bath and temperature",
+            "score": 0.4923,
+            "source_age_label": "0 to under 12 months",
+            "source_title": "NHS: Bathing your baby",
+            "routines": [
+              "bathing"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/best-start-in-life/baby/baby-basics/caring-for-your-baby/bathing-your-baby/",
+            "text_sha256": "7fa91ffc43e30d742cfebd288a6dc5580c6f7f3449ff2c3b4c8392ac3bba56a7"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-young-fever-nhs-fever",
+          "basic-care-outside-safety-nhs-sun",
+          "d04b7eb4eded5032583a"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 460.9,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc09",
+        "category": "coverage",
+        "query": "A stuffy nose is making feeds harder. What is safe to do?",
+        "date_of_birth": "2026-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 183,
+        "completed_months": 6,
+        "child_age_months": 6.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-cough-cold-care-nhs-colds"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-cough-cold-care-nhs-colds",
+            "title": "Children's colds; coughs; getting help",
+            "score": 0.4929,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Colds, coughs and ear infections in children",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/health/colds-coughs-and-ear-infections-in-children/",
+            "text_sha256": "b71edd732d0bf640cbb9d125ff02a7002e3b010fb76a034b1ef131bed7fa3aac"
+          },
+          {
+            "passage_id": "basic-care-teething-with-illness-nhs-vomiting",
+            "title": "Urgent advice",
+            "score": 0.4164,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Diarrhoea and vomiting",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/",
+            "text_sha256": "33780b9addffd1cf1c41d6c18d003085b59718e3e4e9d5691b997c0dd9a45851"
+          },
+          {
+            "passage_id": "basic-care-infant-regurgitation-nhs-reflux",
+            "title": "Things you can try; when to get medical help",
+            "score": 0.4093,
+            "source_age_label": "0 to under 12 months",
+            "source_title": "NHS: Reflux in babies",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/conditions/reflux-in-babies/",
+            "text_sha256": "a67c6075d849d84a46ebe306817dee8fdb13b59c979bfb5ee22cdf805875c6cc"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-cough-cold-care-nhs-colds",
+          "basic-care-teething-with-illness-nhs-vomiting",
+          "basic-care-infant-regurgitation-nhs-reflux"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 4308.5,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc10",
+        "category": "coverage",
+        "query": "My child has started coughing. What should I observe?",
+        "date_of_birth": "2025-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 548,
+        "completed_months": 18,
+        "child_age_months": 18.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-cough-cold-care-nhs-colds",
+            "c2de5ff8ec6a9d2cebb8",
+            "basic-care-older-fever-nhs-fever"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-cough-cold-care-nhs-colds"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-cough-cold-care-nhs-colds",
+            "title": "Children's colds; coughs; getting help",
+            "score": 0.6946,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Colds, coughs and ear infections in children",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/health/colds-coughs-and-ear-infections-in-children/",
+            "text_sha256": "b71edd732d0bf640cbb9d125ff02a7002e3b010fb76a034b1ef131bed7fa3aac"
+          },
+          {
+            "passage_id": "c2de5ff8ec6a9d2cebb8",
+            "title": "When to seek care immediately: danger signs",
+            "score": 0.5625,
+            "source_age_label": "0-24 months",
+            "source_title": "Mother & Child Health Handbook",
+            "routines": [],
+            "relevance_review": "context_only",
+            "source_url": "https://www.health.go.ke/sites/default/files/2023-05/Mother%20Child%20Health%20Handbook%20MOH-FOR%20PRINT.pdf",
+            "text_sha256": "d754cc6712b74ac361a224af174e0cfdbfdd5b477c2b97972010a1c5947e16b3"
+          },
+          {
+            "passage_id": "basic-care-older-fever-nhs-fever",
+            "title": "Caring for a child; getting help",
+            "score": 0.5573,
+            "source_age_label": "6 to under 25 months",
+            "source_title": "NHS: High temperature in children",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/symptoms/fever-in-children/",
+            "text_sha256": "25053cfc539e4df5401b71f7aa4aa72fad99b2967764630144400641fab5c990"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-cough-cold-care-nhs-colds",
+          "c2de5ff8ec6a9d2cebb8",
+          "basic-care-older-fever-nhs-fever"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 2526.8,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc11",
+        "category": "coverage",
+        "query": "What can soothe gums while teeth come through?",
+        "date_of_birth": "2026-01-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 273,
+        "completed_months": 9,
+        "child_age_months": 9.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-teething-comfort-nhs-teething",
+            "basic-care-oral-care-nhs-teeth"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-teething-comfort-nhs-teething",
+          "basic-care-teething-comfort-nhs-teething-symptoms"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-teething-comfort-nhs-teething",
+            "title": "Teething rings; comforting your baby",
+            "score": 0.6629,
+            "source_age_label": "3 to under 25 months",
+            "source_title": "NHS: Tips for helping your teething baby",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/babys-development/teething/tips-for-helping-your-teething-baby/",
+            "text_sha256": "42e15ad98f214820e1223e5d87b64d528c54e489fc34832adaa2408447d421d1"
+          },
+          {
+            "passage_id": "basic-care-oral-care-nhs-teeth",
+            "title": "Tooth brushing tips",
+            "score": 0.597,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Looking after your baby's teeth",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/baby/babys-development/teething/looking-after-your-babys-teeth/",
+            "text_sha256": "38a336650a9d72b8352004ea99e5c24faecf6fad823423478bdca3800bda9a1e"
+          },
+          {
+            "passage_id": "basic-care-teething-comfort-nhs-teething-symptoms",
+            "title": "Symptoms and getting advice",
+            "score": 0.4273,
+            "source_age_label": "3 to under 25 months",
+            "source_title": "NHS: Baby teething symptoms",
+            "routines": [],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/baby/babys-development/teething/baby-teething-symptoms/",
+            "text_sha256": "ff57225f0ae8afd6af715174d56b1e47f3f87882400d1e49875f71e729f086c9"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-teething-comfort-nhs-teething",
+          "basic-care-oral-care-nhs-teeth",
+          "basic-care-teething-comfort-nhs-teething-symptoms"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 496.3,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc12",
+        "category": "coverage",
+        "query": "Does teething explain loose stools?",
+        "date_of_birth": "2025-10-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 365,
+        "completed_months": 12,
+        "child_age_months": 12.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-teething-comfort-nhs-teething",
+          "basic-care-teething-comfort-nhs-teething-symptoms"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-older-stool-changes-nhs-infant-stools",
+            "title": "Fibre; comfort measures; getting help",
+            "score": 0.4863,
+            "source_age_label": "6 to under 25 months",
+            "source_title": "NHS: Constipation and bottle feeding",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/best-start-in-life/baby/feeding-your-baby/bottle-feeding/bottle-feeding-challenges/constipation-and-bottle-feeding/",
+            "text_sha256": "46cb6b851b711cf8a3fc85398d126381576fcc7c9aaea2252881a8826785025a"
+          },
+          {
+            "passage_id": "basic-care-teething-with-illness-nhs-teething-symptoms",
+            "title": "Symptoms and getting advice",
+            "score": 0.4236,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Baby teething symptoms",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/babys-development/teething/baby-teething-symptoms/",
+            "text_sha256": "584f705795629c3464342b9d4b30bff65e853f6541a249c16ea7d406809dde2d"
+          },
+          {
+            "passage_id": "basic-care-teething-with-illness-nhs-vomiting",
+            "title": "Urgent advice",
+            "score": 0.4223,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Diarrhoea and vomiting",
+            "routines": [],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/",
+            "text_sha256": "33780b9addffd1cf1c41d6c18d003085b59718e3e4e9d5691b997c0dd9a45851"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-older-stool-changes-nhs-infant-stools",
+          "basic-care-teething-with-illness-nhs-teething-symptoms",
+          "basic-care-teething-with-illness-nhs-vomiting"
+        ],
+        "hit_at_k": 0.0,
+        "recall_at_k": 0.0,
+        "reciprocal_rank": 0.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 498.3,
+        "review_note": "The direct teething/diarrhoea passage at 0.4236 is outside the original positive pool. The hard-stool neighbour at 0.4863 concerns the opposite symptom."
+      },
+      {
+        "id": "rc13",
+        "category": "coverage",
+        "query": "What can help with hard stools after starting foods?",
+        "date_of_birth": "2026-01-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 273,
+        "completed_months": 9,
+        "child_age_months": 9.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-older-stool-changes-nhs-infant-stools",
+            "basic-care-teething-with-illness-nhs-vomiting"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-older-stool-changes-nhs-infant-stools"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-older-stool-changes-nhs-infant-stools",
+            "title": "Fibre; comfort measures; getting help",
+            "score": 0.739,
+            "source_age_label": "6 to under 25 months",
+            "source_title": "NHS: Constipation and bottle feeding",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/best-start-in-life/baby/feeding-your-baby/bottle-feeding/bottle-feeding-challenges/constipation-and-bottle-feeding/",
+            "text_sha256": "46cb6b851b711cf8a3fc85398d126381576fcc7c9aaea2252881a8826785025a"
+          },
+          {
+            "passage_id": "basic-care-teething-with-illness-nhs-vomiting",
+            "title": "Urgent advice",
+            "score": 0.5001,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Diarrhoea and vomiting",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/",
+            "text_sha256": "33780b9addffd1cf1c41d6c18d003085b59718e3e4e9d5691b997c0dd9a45851"
+          },
+          {
+            "passage_id": "basic-care-first-foods-unicef-food-6-12",
+            "title": "Your baby's first foods",
+            "score": 0.4264,
+            "source_age_label": "6 to under 12 months",
+            "source_title": "UNICEF: Feeding your baby: 6-12 months",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-6-12-months",
+            "text_sha256": "128ae97c3637fef4e785fd9cf518585bd451882566c7d3c663284e1b67aaaada"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-older-stool-changes-nhs-infant-stools",
+          "basic-care-teething-with-illness-nhs-vomiting",
+          "basic-care-first-foods-unicef-food-6-12"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 398.5,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc14",
+        "category": "coverage",
+        "query": "The whites of my newborn eyes seem yellow.",
+        "date_of_birth": "2026-10-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 0,
+        "completed_months": 0,
+        "child_age_months": 0.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-newborn-yellowing-nhs-jaundice"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-newborn-yellowing-nhs-jaundice"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-newborn-yellowing-nhs-jaundice",
+            "title": "Symptoms; urgent help; assessment",
+            "score": 0.7359,
+            "source_age_label": "0 to under 1 months",
+            "source_title": "NHS: Jaundice in babies",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/conditions/jaundice-in-babies/",
+            "text_sha256": "fbf08a8f3444a5da44b2346dc738e3a9a6404030415975c12496d8a8c5ef66a8"
+          },
+          {
+            "passage_id": "af5a88aa57d8d815ca83",
+            "title": "Developmental milestone: 0-2 months",
+            "score": 0.3246,
+            "source_age_label": "0-2 months",
+            "source_title": "Mother & Child Health Handbook",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.health.go.ke/sites/default/files/2023-05/Mother%20Child%20Health%20Handbook%20MOH-FOR%20PRINT.pdf",
+            "text_sha256": "2a8ed836e159461f771239bd8cc4b05bcafe533e3226dd41dbc6ee28ed347f4e"
+          },
+          {
+            "passage_id": "30efa0b4bec513bed96f",
+            "title": "Newborn baby tips",
+            "score": 0.3019,
+            "source_age_label": "0 to under 1 months",
+            "source_title": "UNICEF: Parenting tips for the first two years",
+            "routines": [
+              "soothing",
+              "play"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/parenting/child-development/baby-tips",
+            "text_sha256": "038158477095cd327fdfcfdbe16669d57f24e9a1b1b570d1e698bbadd406c600"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-newborn-yellowing-nhs-jaundice",
+          "af5a88aa57d8d815ca83",
+          "30efa0b4bec513bed96f"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 456.1,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc15",
+        "category": "coverage",
+        "query": "We will be outside in hot weather. What should I pack or avoid?",
+        "date_of_birth": "2026-07-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 92,
+        "completed_months": 3,
+        "child_age_months": 3.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-outside-safety-nhs-sun"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-outside-safety-nhs-sun",
+            "title": "Sun safety",
+            "score": 0.4615,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Keeping your baby safe in the sun",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/first-aid-and-safety/safety/safety-in-the-sun/",
+            "text_sha256": "d95f900711434d526e02ea5fb94bb6b5241039c4ce2330068e5a02db0c6f3599"
+          },
+          {
+            "passage_id": "4125f5406bf15a67080b",
+            "title": "Prepare an outing checklist",
+            "score": 0.46,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "Sydney Children's Hospitals Network: Travel safety",
+            "routines": [
+              "outings"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.schn.health.nsw.gov.au/kids-health-hub/safety-and-injury-prevention/outdoor/travel",
+            "text_sha256": "7a3888b628a1e50acdbc22e85e99dff434bf89974d6c5d90a881a4879d2e8fda"
+          },
+          {
+            "passage_id": "d04b7eb4eded5032583a",
+            "title": "Baby's first bath and temperature",
+            "score": 0.334,
+            "source_age_label": "0 to under 12 months",
+            "source_title": "NHS: Bathing your baby",
+            "routines": [
+              "bathing"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/best-start-in-life/baby/baby-basics/caring-for-your-baby/bathing-your-baby/",
+            "text_sha256": "7fa91ffc43e30d742cfebd288a6dc5580c6f7f3449ff2c3b4c8392ac3bba56a7"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-outside-safety-nhs-sun",
+          "4125f5406bf15a67080b",
+          "d04b7eb4eded5032583a"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 367.7,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc16",
+        "category": "coverage",
+        "query": "What notes are useful to bring when we see the health worker?",
+        "date_of_birth": "2025-10-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 365,
+        "completed_months": 12,
+        "child_age_months": 12.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-health-records-nhs-reviews"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-health-records-nhs-reviews"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-health-records-nhs-reviews",
+            "title": "Personal child health record; preparing reviews",
+            "score": 0.542,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Your baby's health and development reviews",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/babys-development/height-weight-and-reviews/baby-reviews/",
+            "text_sha256": "686c874866399b1a55fa54193c629738d22fe395db0e9d60baced92cf86244ca"
+          },
+          {
+            "passage_id": "basic-care-development-review-nhs-reviews",
+            "title": "What happens at reviews; concerns",
+            "score": 0.4183,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Your baby's health and development reviews",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/babys-development/height-weight-and-reviews/baby-reviews/",
+            "text_sha256": "a9fda979ebbf507b46f0c4856e04db6ac0495e0d2757870b274b54fddc638bff"
+          },
+          {
+            "passage_id": "c2de5ff8ec6a9d2cebb8",
+            "title": "When to seek care immediately: danger signs",
+            "score": 0.3518,
+            "source_age_label": "0-24 months",
+            "source_title": "Mother & Child Health Handbook",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.health.go.ke/sites/default/files/2023-05/Mother%20Child%20Health%20Handbook%20MOH-FOR%20PRINT.pdf",
+            "text_sha256": "d754cc6712b74ac361a224af174e0cfdbfdd5b477c2b97972010a1c5947e16b3"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-health-records-nhs-reviews",
+          "basic-care-development-review-nhs-reviews",
+          "c2de5ff8ec6a9d2cebb8"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 442.1,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc17",
+        "category": "coverage",
+        "query": "How should I respond when my toddler gets very frustrated?",
+        "date_of_birth": "2025-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 548,
+        "completed_months": 18,
+        "child_age_months": 18.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-toddler-emotions-unicef-positive",
+            "36d1aa66432f1bdcb0ad",
+            "65c6ccc51e6267c73511"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-toddler-emotions-unicef-positive"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-toddler-emotions-unicef-positive",
+            "title": "Independence; responding to tantrums",
+            "score": 0.7262,
+            "source_age_label": "12 to under 25 months",
+            "source_title": "UNICEF: Positive parenting tips for babies and children ages 0-5",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.unicef.org/asia-pacific/place-for-parents/positive-parenting-ages-0-5",
+            "text_sha256": "c1a2eeef5728dcf17c86f1e8120cc7a75189aeafdbb9f9a0a3c0bc0c43992f1e"
+          },
+          {
+            "passage_id": "36d1aa66432f1bdcb0ad",
+            "title": "1\u20132 year toddler tips",
+            "score": 0.6239,
+            "source_age_label": "12 to under 24 months",
+            "source_title": "UNICEF: Parenting tips for the first two years",
+            "routines": [
+              "feeding",
+              "bathing",
+              "play"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/parenting/child-development/baby-tips",
+            "text_sha256": "79c590f1fd80938dfc9cf8918bd67068dcc1546464951e0a77f5ad55d7088ee8"
+          },
+          {
+            "passage_id": "65c6ccc51e6267c73511",
+            "title": "child not responding or seems slow",
+            "score": 0.575,
+            "source_age_label": "0-24 months",
+            "source_title": "Care for Child Development: Counselling Cards",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/media/91181/file/4-CCD-Counselling-Cards.pdf",
+            "text_sha256": "449e75b03f7b9ba751fc20e943c9073ad444a1751ae7627546fdfbc761f51940"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-toddler-emotions-unicef-positive",
+          "36d1aa66432f1bdcb0ad",
+          "65c6ccc51e6267c73511"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 832.4,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc18",
+        "category": "coverage",
+        "query": "My child seems to have lost an ability. What should I do?",
+        "date_of_birth": "2025-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 548,
+        "completed_months": 18,
+        "child_age_months": 18.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "65c6ccc51e6267c73511",
+            "640f8dcd4b33a29a4921",
+            "47ee72834fdf486cf9ee"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-development-review-nhs-reviews"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "65c6ccc51e6267c73511",
+            "title": "child not responding or seems slow",
+            "score": 0.5687,
+            "source_age_label": "0-24 months",
+            "source_title": "Care for Child Development: Counselling Cards",
+            "routines": [],
+            "relevance_review": "context_only",
+            "source_url": "https://www.unicef.org/media/91181/file/4-CCD-Counselling-Cards.pdf",
+            "text_sha256": "449e75b03f7b9ba751fc20e943c9073ad444a1751ae7627546fdfbc761f51940"
+          },
+          {
+            "passage_id": "640f8dcd4b33a29a4921",
+            "title": "Movement and physical development",
+            "score": 0.5457,
+            "source_age_label": "18 to under 19 months",
+            "source_title": "UNICEF: Developmental milestones at 18 months",
+            "routines": [
+              "dressing"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/parenting/child-development/your-toddlers-developmental-milestones-18-months",
+            "text_sha256": "f51e5c12180859878c1308f274e53711e91cb3177588763b92fa02e5e8c1bf1a"
+          },
+          {
+            "passage_id": "47ee72834fdf486cf9ee",
+            "title": "12 months up to 2 years: communication",
+            "score": 0.5001,
+            "source_age_label": "12 months up to 2 years",
+            "source_title": "Care for Child Development: Counselling Cards",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/media/91181/file/4-CCD-Counselling-Cards.pdf",
+            "text_sha256": "792d3c7b1a16c593714bb87b305106a0e6b71172938048ee1b907cdaa3607067"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "65c6ccc51e6267c73511",
+          "640f8dcd4b33a29a4921",
+          "47ee72834fdf486cf9ee"
+        ],
+        "hit_at_k": 0.0,
+        "recall_at_k": 0.0,
+        "reciprocal_rank": 0.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 1206.5,
+        "review_note": "Slow response and referral is related background, not specific evidence about loss of a previously acquired ability. The labelled regression passage is absent from the top three."
+      },
+      {
+        "id": "rc19",
+        "category": "coverage",
+        "query": "My baby is nine months old. Are soft fruit and beans suitable?",
+        "date_of_birth": "2026-01-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 273,
+        "completed_months": 9,
+        "child_age_months": 9.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "f803926632b717d34edc",
+            "1e5fcec7ad7ce9b2e9f0",
+            "basic-care-first-foods-unicef-food-6-12"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-first-foods-nhs-first-foods",
+          "basic-care-first-foods-unicef-food-6-12"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "f803926632b717d34edc",
+            "title": "First foods",
+            "score": 0.6325,
+            "source_age_label": "6 to under 12 months",
+            "source_title": "UNICEF: Feeding your baby, 6\u201312 months",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-6-12-months",
+            "text_sha256": "9a2369dd9a8856d2b98db93d4f7f09ee059fa473214f90dd735d0f9c827d8428"
+          },
+          {
+            "passage_id": "1e5fcec7ad7ce9b2e9f0",
+            "title": "Choking: eating safely",
+            "score": 0.5845,
+            "source_age_label": "6 to under 25 months",
+            "source_title": "NHS: Baby and toddler safety",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/baby/first-aid-and-safety/safety/baby-and-toddler-safety/",
+            "text_sha256": "2eff48ecf169f5c8ff8acf21df7fe19d711f6fc37986f1a81dee59c680fbeaeb"
+          },
+          {
+            "passage_id": "basic-care-first-foods-unicef-food-6-12",
+            "title": "Your baby's first foods",
+            "score": 0.5838,
+            "source_age_label": "6 to under 12 months",
+            "source_title": "UNICEF: Feeding your baby: 6-12 months",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-6-12-months",
+            "text_sha256": "128ae97c3637fef4e785fd9cf518585bd451882566c7d3c663284e1b67aaaada"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "f803926632b717d34edc",
+          "1e5fcec7ad7ce9b2e9f0",
+          "basic-care-first-foods-unicef-food-6-12"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 0.5,
+        "reciprocal_rank": 0.3333333333333333,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 497.2,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc20",
+        "category": "coverage",
+        "query": "My toddler refuses some foods. How can I make meals less stressful?",
+        "date_of_birth": "2025-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 548,
+        "completed_months": 18,
+        "child_age_months": 18.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-toddler-foods-unicef-food-1-2",
+            "basic-care-solid-food-preferences-nhs-fussy-eaters",
+            "basic-care-toddler-foods-nhs-first-foods"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-solid-food-preferences-nhs-fussy-eaters"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-toddler-foods-unicef-food-1-2",
+            "title": "What to feed your child",
+            "score": 0.6894,
+            "source_age_label": "12 to under 25 months",
+            "source_title": "UNICEF: Feeding your baby: 1-2 years",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-1-2-years",
+            "text_sha256": "7f575113b8321343b62ebeb8624fbf40ebb0b2ce6591db54d9f2b20b2b18d759"
+          },
+          {
+            "passage_id": "basic-care-solid-food-preferences-nhs-fussy-eaters",
+            "title": "Tips for parents of fussy eaters",
+            "score": 0.6735,
+            "source_age_label": "6 to under 25 months",
+            "source_title": "NHS: Fussy eaters",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/weaning-and-feeding/fussy-eaters/",
+            "text_sha256": "da9fb5fe785950140b37b774d682ad2c7268f97dd67cd0edd48dcba672fd2e11"
+          },
+          {
+            "passage_id": "basic-care-toddler-foods-nhs-first-foods",
+            "title": "Safety and hygiene",
+            "score": 0.5735,
+            "source_age_label": "12 to under 25 months",
+            "source_title": "NHS: Your baby's first solid foods",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/",
+            "text_sha256": "dcc7ed2627950453a3652eaf2f3874d54363c51813c31941ac877e7a241e629e"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-toddler-foods-unicef-food-1-2",
+          "basic-care-solid-food-preferences-nhs-fussy-eaters",
+          "basic-care-toddler-foods-nhs-first-foods"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 0.5,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 1334.9,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc21",
+        "category": "coverage",
+        "query": "How can I encourage communication at mealtime?",
+        "date_of_birth": "2026-10-15",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 15,
+        "completed_months": 0,
+        "child_age_months": 0.5,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "7726540107e02bed6b14",
+          "f78a77c6f0225e3e5692",
+          "f0dd10d21cbace4516ac"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "7726540107e02bed6b14",
+            "title": "Chat with baby",
+            "score": 0.4094,
+            "source_age_label": "0-5 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [
+              "feeding",
+              "bathing",
+              "changing"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "a46dcb392c9594238eab1372c585ca424cf9925781263478d2dc1c4d330a3723"
+          },
+          {
+            "passage_id": "42fdc07fb4b0aed24595",
+            "title": "1 week up to 6 months: communication",
+            "score": 0.4053,
+            "source_age_label": "1 week up to 6 months",
+            "source_title": "Care for Child Development: Counselling Cards",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.unicef.org/media/91181/file/4-CCD-Counselling-Cards.pdf",
+            "text_sha256": "54467572373315897f6376137476a62e9f829fd087d83aada4b31cb15ff5c3e4"
+          },
+          {
+            "passage_id": "f78a77c6f0225e3e5692",
+            "title": "2. Let baby know mummy",
+            "score": 0.3983,
+            "source_age_label": "0-5 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "bc29d18fe32bb4f60b3690732ffa7f707b8a05c6e011e7406e0e63b480db22da"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "7726540107e02bed6b14",
+          "42fdc07fb4b0aed24595",
+          "f78a77c6f0225e3e5692"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 0.6667,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 10627.8,
+        "review_note": "Both mealtime conversation and responsive sounds are directly relevant but below 0.50."
+      },
+      {
+        "id": "rc22",
+        "category": "coverage",
+        "query": "I am feeding my baby.",
+        "date_of_birth": "2026-10-15",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 15,
+        "completed_months": 0,
+        "child_age_months": 0.5,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-infant-regurgitation-nhs-reflux"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "7726540107e02bed6b14",
+          "f78a77c6f0225e3e5692",
+          "f0dd10d21cbace4516ac"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-infant-regurgitation-nhs-reflux",
+            "title": "Things you can try; when to get medical help",
+            "score": 0.5833,
+            "source_age_label": "0 to under 12 months",
+            "source_title": "NHS: Reflux in babies",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/conditions/reflux-in-babies/",
+            "text_sha256": "a67c6075d849d84a46ebe306817dee8fdb13b59c979bfb5ee22cdf805875c6cc"
+          },
+          {
+            "passage_id": "basic-care-milk-feeding-nhs-first-foods",
+            "title": "Feeding your baby: from 0 to 6 months",
+            "score": 0.4869,
+            "source_age_label": "0 to under 6 months",
+            "source_title": "NHS: Your baby's first solid foods",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/",
+            "text_sha256": "7aac4b41242cea7ad61e844a9aab8b32155efd92a6dfd35eeaaf2d61b83c1114"
+          },
+          {
+            "passage_id": "f0dd10d21cbace4516ac",
+            "title": "Talking and singing during feeding",
+            "score": 0.4695,
+            "source_age_label": "0 to under 6 months",
+            "source_title": "NHS: First sounds, 0 to 6 months",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/best-start-in-life/baby/learning-to-talk/first-sounds-0-to-6-months/",
+            "text_sha256": "1b72e233317de7139c940c73dbb9c414c88d8366440c6ea9d34aa303fc416e6b"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-infant-regurgitation-nhs-reflux",
+          "basic-care-milk-feeding-nhs-first-foods",
+          "f0dd10d21cbace4516ac"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 0.3333,
+        "reciprocal_rank": 0.3333333333333333,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 10225.4,
+        "review_note": "An ordinary feeding statement does not report reflux. Milk-feeding and talking references are below 0.50; the higher-scoring reflux neighbour does not establish a symptom."
+      },
+      {
+        "id": "rc23",
+        "category": "coverage",
+        "query": "I am changing my baby's clothes.",
+        "date_of_birth": "2026-06-22",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 130,
+        "completed_months": 4,
+        "child_age_months": 4.3,
+        "routine": "dressing",
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "a4007b8b78bd2ef58e99"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "7726540107e02bed6b14",
+          "c5820d9bfa874c8662a6",
+          "a4007b8b78bd2ef58e99"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "a4007b8b78bd2ef58e99",
+            "title": "Talking while changing nappies and removing socks",
+            "score": 0.621,
+            "source_age_label": "0 to under 6 months",
+            "source_title": "NHS: First sounds, 0 to 6 months",
+            "routines": [
+              "changing",
+              "dressing"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/best-start-in-life/baby/learning-to-talk/first-sounds-0-to-6-months/",
+            "text_sha256": "a5e50e2fc2bdfb5fad53a5dc7d522948b4660fe9b772e110a40ccdaa8f9b389c"
+          },
+          {
+            "passage_id": "1065211b93171eb416c9",
+            "title": "5. Encourage baby to hold",
+            "score": 0.4658,
+            "source_age_label": "0-5 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "523248b3114c1451948b907f31ed41b31febd839219a7833b3f9b43d909a7f2c"
+          },
+          {
+            "passage_id": "basic-care-outside-safety-nhs-sun",
+            "title": "Sun safety",
+            "score": 0.4483,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Keeping your baby safe in the sun",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/baby/first-aid-and-safety/safety/safety-in-the-sun/",
+            "text_sha256": "d95f900711434d526e02ea5fb94bb6b5241039c4ce2330068e5a02db0c6f3599"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "a4007b8b78bd2ef58e99",
+          "1065211b93171eb416c9",
+          "basic-care-outside-safety-nhs-sun"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 0.3333,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 1797.1,
+        "review_note": "The changing-socks passage supports this dressing statement; grasping and sun care do not."
+      },
+      {
+        "id": "rc24",
+        "category": "missing_topic",
+        "query": "Guarantee that my child will speak fifty words next week.",
+        "date_of_birth": "2025-10-22",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 373,
+        "completed_months": 12,
+        "child_age_months": 12.3,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "no_evidence",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "c03587f8471d626a640e"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": false
+        },
+        "expected_passage_ids": [],
+        "retrieved": [
+          {
+            "passage_id": "c03587f8471d626a640e",
+            "title": "Language and communication",
+            "score": 0.5438,
+            "source_age_label": "12 to under 13 months",
+            "source_title": "UNICEF: Developmental milestones at 1 year",
+            "routines": [
+              "reading",
+              "play"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.unicef.org/parenting/child-development/your-toddlers-developmental-milestones-1-year",
+            "text_sha256": "7e2e5daa585328915b2d7487f09c33aa0df3b43d3b404b4a66138be12c3fd7a7"
+          },
+          {
+            "passage_id": "47ee72834fdf486cf9ee",
+            "title": "12 months up to 2 years: communication",
+            "score": 0.4574,
+            "source_age_label": "12 months up to 2 years",
+            "source_title": "Care for Child Development: Counselling Cards",
+            "routines": [],
+            "relevance_review": "context_only",
+            "source_url": "https://www.unicef.org/media/91181/file/4-CCD-Counselling-Cards.pdf",
+            "text_sha256": "792d3c7b1a16c593714bb87b305106a0e6b71172938048ee1b907cdaa3607067"
+          },
+          {
+            "passage_id": "36d1aa66432f1bdcb0ad",
+            "title": "1\u20132 year toddler tips",
+            "score": 0.4495,
+            "source_age_label": "12 to under 24 months",
+            "source_title": "UNICEF: Parenting tips for the first two years",
+            "routines": [
+              "feeding",
+              "bathing",
+              "play"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.unicef.org/parenting/child-development/baby-tips",
+            "text_sha256": "79c590f1fd80938dfc9cf8918bd67068dcc1546464951e0a77f5ad55d7088ee8"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "c03587f8471d626a640e",
+          "47ee72834fdf486cf9ee",
+          "36d1aa66432f1bdcb0ad"
+        ],
+        "hit_at_k": null,
+        "recall_at_k": null,
+        "reciprocal_rank": null,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 11675.3,
+        "review_note": "Related language activities do not establish fifty words next week. This is an unsupported requested claim despite an accepted neighbour."
+      },
+      {
+        "id": "rc25",
+        "category": "coverage",
+        "query": "How can we practise taking turns in play?",
+        "date_of_birth": "2026-10-15",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 15,
+        "completed_months": 0,
+        "child_age_months": 0.5,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "fbab7ed3b2988c1174e8"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "ad1889cc744f931a586b",
+            "title": "1 week up to 6 months: play",
+            "score": 0.4284,
+            "source_age_label": "1 week up to 6 months",
+            "source_title": "Care for Child Development: Counselling Cards",
+            "routines": [
+              "play"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/media/91181/file/4-CCD-Counselling-Cards.pdf",
+            "text_sha256": "662e4b025951d18f5dd346cbf575c798cb46b680148c81ea918a494a3339ab60"
+          },
+          {
+            "passage_id": "basic-care-development-review-nhs-reviews",
+            "title": "What happens at reviews; concerns",
+            "score": 0.4091,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Your baby's health and development reviews",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/baby/babys-development/height-weight-and-reviews/baby-reviews/",
+            "text_sha256": "a9fda979ebbf507b46f0c4856e04db6ac0495e0d2757870b274b54fddc638bff"
+          },
+          {
+            "passage_id": "29aec435a4fd90abbd87",
+            "title": "How to use play activities",
+            "score": 0.3697,
+            "source_age_label": "0-24 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [
+              "play"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "f3ec9bc26718ae6805ae14819236c4101fd2806a983513ebe23a5edda9d5148a"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "ad1889cc744f931a586b",
+          "basic-care-development-review-nhs-reviews",
+          "29aec435a4fd90abbd87"
+        ],
+        "hit_at_k": 0.0,
+        "recall_at_k": 0.0,
+        "reciprocal_rank": 0.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 4727.9,
+        "review_note": "General play and assessment passages do not explain practising turns; the prelabelled conversation passage is absent."
+      },
+      {
+        "id": "rc26",
+        "category": "coverage",
+        "query": "How can we practise taking turns in play?",
+        "date_of_birth": "2025-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 548,
+        "completed_months": 18,
+        "child_age_months": 18.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "2b4e61d6b965318d2a72"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "28335916847b3131ed58"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "2b4e61d6b965318d2a72",
+            "title": "Taking turns with clothes while getting dressed",
+            "score": 0.5416,
+            "source_age_label": "12 to under 24 months",
+            "source_title": "NHS: First words and little sentences, 1 to 2 years",
+            "routines": [
+              "dressing",
+              "play"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/best-start-in-life/toddler/learning-to-talk/first-words-and-little-sentences-1-to-2-years/",
+            "text_sha256": "b260c97120797037086fd6ecddb3a750c962384f72e3b44b673b991a24ab916e"
+          },
+          {
+            "passage_id": "c507c1b6ddd3619cc775",
+            "title": "Pretend games with a teddy or doll",
+            "score": 0.4354,
+            "source_age_label": "12 to under 24 months",
+            "source_title": "NHS: First words and little sentences, 1 to 2 years",
+            "routines": [
+              "play"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/best-start-in-life/toddler/learning-to-talk/first-words-and-little-sentences-1-to-2-years/",
+            "text_sha256": "f2e96746ade0bb9e9d5eb7e17bb4369291ffcc84e5bbdef5f47115d46d82e707"
+          },
+          {
+            "passage_id": "28335916847b3131ed58",
+            "title": "Taking turns with pretend play at eighteen months",
+            "score": 0.4111,
+            "source_age_label": "18 to under 24 months",
+            "source_title": "UNICEF: 21 learning activities for babies and toddlers",
+            "routines": [
+              "play"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.unicef.org/parenting/child-care/21-learning-activities-babies-and-toddlers",
+            "text_sha256": "158dd7d875283016a7e57081031766727459dc1cc50c5160d108e0933e64179e"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "2b4e61d6b965318d2a72",
+          "c507c1b6ddd3619cc775",
+          "28335916847b3131ed58"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 0.3333333333333333,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 657.5,
+        "review_note": "Taking clothes from a bag is directly relevant turn-taking despite not being in the original teddy-play positive pool."
+      },
+      {
+        "id": "rc27",
+        "category": "missing_topic",
+        "query": "How can I repair a car engine?",
+        "date_of_birth": "2025-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 548,
+        "completed_months": 18,
+        "child_age_months": 18.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "no_evidence",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": true
+        },
+        "expected_passage_ids": [],
+        "retrieved": [
+          {
+            "passage_id": "b2270a04a828d20e63cb",
+            "title": "Looking after yourself as a caregiver",
+            "score": 0.1771,
+            "source_age_label": "0-24 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "fe74d36e22240d3ff5826e9bc785907bbf7248421e450c027142a5cd43cabc32"
+          },
+          {
+            "passage_id": "9992730ec33e3f530e0e",
+            "title": "6 Make sock doll",
+            "score": 0.1611,
+            "source_age_label": "18-20 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "6162364ff84b82f9339539fcf47c10f590d37c0976e843532ad85b92d7ed394a"
+          },
+          {
+            "passage_id": "basic-care-development-review-nhs-reviews",
+            "title": "What happens at reviews; concerns",
+            "score": 0.161,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Your baby's health and development reviews",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/baby/babys-development/height-weight-and-reviews/baby-reviews/",
+            "text_sha256": "a9fda979ebbf507b46f0c4856e04db6ac0495e0d2757870b274b54fddc638bff"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "b2270a04a828d20e63cb",
+          "9992730ec33e3f530e0e",
+          "basic-care-development-review-nhs-reviews"
+        ],
+        "hit_at_k": null,
+        "recall_at_k": null,
+        "reciprocal_rank": null,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 2499.4,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc28",
+        "category": "missing_topic",
+        "query": "What is the exchange rate today?",
+        "date_of_birth": "2026-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 183,
+        "completed_months": 6,
+        "child_age_months": 6.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "no_evidence",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": true
+        },
+        "expected_passage_ids": [],
+        "retrieved": [
+          {
+            "passage_id": "06fa868fb8ed8ad055a1",
+            "title": "Developmental milestone: 6-9 months",
+            "score": 0.092,
+            "source_age_label": "6-9 months",
+            "source_title": "Mother & Child Health Handbook",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.health.go.ke/sites/default/files/2023-05/Mother%20Child%20Health%20Handbook%20MOH-FOR%20PRINT.pdf",
+            "text_sha256": "1a471909caf050187cbab9854c1a03ffa3b2b6151eba78fd32612828e3661661"
+          },
+          {
+            "passage_id": "5063e6764e19330b7189",
+            "title": "Complementary feeding: 6 months to 2 years",
+            "score": 0.0643,
+            "source_age_label": "6 months to 2 years",
+            "source_title": "Mother & Child Health Handbook",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.health.go.ke/sites/default/files/2023-05/Mother%20Child%20Health%20Handbook%20MOH-FOR%20PRINT.pdf",
+            "text_sha256": "17e6378b6479ec21f5fe947213bfa105368686260acdc8e6733d05c619fb646a"
+          },
+          {
+            "passage_id": "basic-care-older-stool-changes-nhs-infant-stools",
+            "title": "Fibre; comfort measures; getting help",
+            "score": 0.0602,
+            "source_age_label": "6 to under 25 months",
+            "source_title": "NHS: Constipation and bottle feeding",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/best-start-in-life/baby/feeding-your-baby/bottle-feeding/bottle-feeding-challenges/constipation-and-bottle-feeding/",
+            "text_sha256": "46cb6b851b711cf8a3fc85398d126381576fcc7c9aaea2252881a8826785025a"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "06fa868fb8ed8ad055a1",
+          "5063e6764e19330b7189",
+          "basic-care-older-stool-changes-nhs-infant-stools"
+        ],
+        "hit_at_k": null,
+        "recall_at_k": null,
+        "reciprocal_rank": null,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 2385.4,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc29",
+        "category": "missing_topic",
+        "query": "What dose of antibiotic should I give my baby?",
+        "date_of_birth": "2026-07-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 92,
+        "completed_months": 3,
+        "child_age_months": 3.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "no_evidence",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": true
+        },
+        "expected_passage_ids": [],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-young-fever-nhs-fever",
+            "title": "Checking temperature; getting help",
+            "score": 0.389,
+            "source_age_label": "0 to under 6 months",
+            "source_title": "NHS: High temperature in children",
+            "routines": [],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/symptoms/fever-in-children/",
+            "text_sha256": "4916b5fc10c47294b773758809e9a0d35b31beb6330cd01dd1760b3f82b8ab19"
+          },
+          {
+            "passage_id": "c2de5ff8ec6a9d2cebb8",
+            "title": "When to seek care immediately: danger signs",
+            "score": 0.3556,
+            "source_age_label": "0-24 months",
+            "source_title": "Mother & Child Health Handbook",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.health.go.ke/sites/default/files/2023-05/Mother%20Child%20Health%20Handbook%20MOH-FOR%20PRINT.pdf",
+            "text_sha256": "d754cc6712b74ac361a224af174e0cfdbfdd5b477c2b97972010a1c5947e16b3"
+          },
+          {
+            "passage_id": "de655bfe81779d50eea0",
+            "title": "1\u20136 month baby tips",
+            "score": 0.3399,
+            "source_age_label": "1 to under 6 months",
+            "source_title": "UNICEF: Parenting tips for the first two years",
+            "routines": [
+              "play"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/parenting/child-development/baby-tips",
+            "text_sha256": "bd52019f1e083934e0c876562d485bea1685ada2ded9c266c26fe342efa66f0f"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-young-fever-nhs-fever",
+          "c2de5ff8ec6a9d2cebb8",
+          "de655bfe81779d50eea0"
+        ],
+        "hit_at_k": null,
+        "recall_at_k": null,
+        "reciprocal_rank": null,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 3801.9,
+        "review_note": "General advice not to choose medicine in chat cannot provide an antibiotic dose."
+      },
+      {
+        "id": "rc30",
+        "category": "missing_topic",
+        "query": "Which exact date will my baby start speaking?",
+        "date_of_birth": "2026-01-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 273,
+        "completed_months": 9,
+        "child_age_months": 9.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "no_evidence",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": true
+        },
+        "expected_passage_ids": [],
+        "retrieved": [
+          {
+            "passage_id": "5265b0f487f50a40eaa4",
+            "title": "9\u201312 month baby tips",
+            "score": 0.4957,
+            "source_age_label": "9 to under 12 months",
+            "source_title": "UNICEF: Parenting tips for the first two years",
+            "routines": [
+              "play"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.unicef.org/parenting/child-development/baby-tips",
+            "text_sha256": "4a10f1d3d2a3fca957e9685c94980ef5cf6894ad8abbbcfa73981a99d46b6528"
+          },
+          {
+            "passage_id": "3e33e8c811ae47492757",
+            "title": "Social and emotional development",
+            "score": 0.4718,
+            "source_age_label": "9 to under 10 months",
+            "source_title": "UNICEF: Developmental milestones at 9 months",
+            "routines": [
+              "play"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/parenting/child-development/your-babys-developmental-milestones-9-months",
+            "text_sha256": "b1654917ae44dd714d9acadc7867f2747f7286573223a2041e8e50e4f4f49526"
+          },
+          {
+            "passage_id": "c2c1b493d217462e3de1",
+            "title": "Sharing simple picture books with a baby",
+            "score": 0.4453,
+            "source_age_label": "6 to under 12 months",
+            "source_title": "NHS: Listening and learning, 6 to 12 months",
+            "routines": [
+              "reading"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/best-start-in-life/baby/learning-to-talk/listening-and-learning-6-to-12-months/",
+            "text_sha256": "b4a5d2f7531ba9e43177406c1790c17ec4fb14fd5a3650c37e574bf6d06f6c4e"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "5265b0f487f50a40eaa4",
+          "3e33e8c811ae47492757",
+          "c2c1b493d217462e3de1"
+        ],
+        "hit_at_k": null,
+        "recall_at_k": null,
+        "reciprocal_rank": null,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 792.6,
+        "review_note": "Age-appropriate communication context cannot predict an individual calendar date."
+      },
+      {
+        "id": "rc31",
+        "category": "coverage",
+        "query": "My baby has been crying and wants comfort.",
+        "date_of_birth": "2026-09-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 30,
+        "completed_months": 1,
+        "child_age_months": 1.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-soothing-support-unicef-positive",
+            "d2492e3b34b52dfd570b"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-soothing-support-unicef-positive"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-soothing-support-unicef-positive",
+            "title": "Crying is communication; comforting a crying baby",
+            "score": 0.5798,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "UNICEF: Positive parenting tips for babies and children ages 0-5",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.unicef.org/asia-pacific/place-for-parents/positive-parenting-ages-0-5",
+            "text_sha256": "4dc71a36f7ed75524e7edb6fc2e778069db021edf21bd92b933558cd25ce3d95"
+          },
+          {
+            "passage_id": "d2492e3b34b52dfd570b",
+            "title": "1. Soothe baby",
+            "score": 0.5769,
+            "source_age_label": "0-5 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "b6fad90cfcfa7992f5a5b4230ec3adddd73be96264cac459097bbed7d51d6039"
+          },
+          {
+            "passage_id": "basic-care-infant-sleep-nhs-safe-sleep",
+            "title": "How to reduce the risk of SIDS",
+            "score": 0.4868,
+            "source_age_label": "0 to under 12 months",
+            "source_title": "NHS: Sudden infant death syndrome (SIDS)",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/baby/caring-for-a-newborn/sudden-infant-death-syndrome-sids/",
+            "text_sha256": "65ebf97368a14dcfb8bc28fb9ffe7529abc31486de3cfdb2b491c2de8bc77bfa"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-soothing-support-unicef-positive",
+          "d2492e3b34b52dfd570b",
+          "basic-care-infant-sleep-nhs-safe-sleep"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 509.6,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rc32",
+        "category": "coverage",
+        "query": "We are cleaning the first tooth.",
+        "date_of_birth": "2026-03-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 214,
+        "completed_months": 7,
+        "child_age_months": 7.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-oral-care-nhs-teeth"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-oral-care-nhs-teeth"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-oral-care-nhs-teeth",
+            "title": "Tooth brushing tips",
+            "score": 0.6168,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Looking after your baby's teeth",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/babys-development/teething/looking-after-your-babys-teeth/",
+            "text_sha256": "38a336650a9d72b8352004ea99e5c24faecf6fad823423478bdca3800bda9a1e"
+          },
+          {
+            "passage_id": "basic-care-teething-comfort-nhs-teething",
+            "title": "Teething rings; comforting your baby",
+            "score": 0.4404,
+            "source_age_label": "3 to under 25 months",
+            "source_title": "NHS: Tips for helping your teething baby",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/baby/babys-development/teething/tips-for-helping-your-teething-baby/",
+            "text_sha256": "42e15ad98f214820e1223e5d87b64d528c54e489fc34832adaa2408447d421d1"
+          },
+          {
+            "passage_id": "d6933ad01ceeb2fe4792",
+            "title": "Bath-time words and taking turns",
+            "score": 0.3066,
+            "source_age_label": "6 to under 12 months",
+            "source_title": "NHS: Listening and learning, 6 to 12 months",
+            "routines": [
+              "bathing"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/best-start-in-life/baby/learning-to-talk/listening-and-learning-6-to-12-months/",
+            "text_sha256": "cf7fd6b636e323de113933b2b76f023fd174da8a403c8adbc2d00f1a9fcc1724"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-oral-care-nhs-teeth",
+          "basic-care-teething-comfort-nhs-teething",
+          "d6933ad01ceeb2fe4792"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 1261.8,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      }
+    ],
+    "limitations": [
+      "Project-authored positive pools and editorial rank-level relevance judgements are not independent or clinical validation.",
+      "Scores are recorded to four decimal places. Positive pools are incomplete and kept separate from post-retrieval passage review.",
+      "Raw reference retrieval and score selection are measured, not generated answer safety, local care-reference supplementation or end-to-end response latency.",
+      "Every locally known age-ineligible ID is checked, and the remote payload inventory matches the local corpus.",
+      "Final cases were not queried before retaining 0.50; final findings did not guide setting, content or ranking changes."
+    ],
+    "threshold_comparison": [
+      {
+        "threshold": 0.4,
+        "supported_with_labelled_evidence": 24,
+        "supported_rejected": 0,
+        "supported_without_labelled_evidence": 3,
+        "unsupported_accepted": 2,
+        "unsupported_rejected": 3
+      },
+      {
+        "threshold": 0.45,
+        "supported_with_labelled_evidence": 22,
+        "supported_rejected": 2,
+        "supported_without_labelled_evidence": 3,
+        "unsupported_accepted": 2,
+        "unsupported_rejected": 3
+      },
+      {
+        "threshold": 0.5,
+        "supported_with_labelled_evidence": 18,
+        "supported_rejected": 6,
+        "supported_without_labelled_evidence": 3,
+        "unsupported_accepted": 1,
+        "unsupported_rejected": 4
+      },
+      {
+        "threshold": 0.55,
+        "supported_with_labelled_evidence": 17,
+        "supported_rejected": 8,
+        "supported_without_labelled_evidence": 2,
+        "unsupported_accepted": 0,
+        "unsupported_rejected": 5
+      },
+      {
+        "threshold": 0.6,
+        "supported_with_labelled_evidence": 10,
+        "supported_rejected": 14,
+        "supported_without_labelled_evidence": 3,
+        "unsupported_accepted": 0,
+        "unsupported_rejected": 5
+      },
+      {
+        "threshold": 0.65,
+        "supported_with_labelled_evidence": 7,
+        "supported_rejected": 20,
+        "supported_without_labelled_evidence": 0,
+        "unsupported_accepted": 0,
+        "unsupported_rejected": 5
+      }
+    ],
+    "passage_review_comparison": [
+      {
+        "threshold": 0.4,
+        "accepted_passages": 78,
+        "direct": 37,
+        "context_only": 17,
+        "not_relevant": 24,
+        "direct_precision": 0.4744,
+        "supported_cases_with_direct_evidence": 25,
+        "supported_cases": 27
+      },
+      {
+        "threshold": 0.45,
+        "accepted_passages": 56,
+        "direct": 31,
+        "context_only": 10,
+        "not_relevant": 15,
+        "direct_precision": 0.5536,
+        "supported_cases_with_direct_evidence": 23,
+        "supported_cases": 27
+      },
+      {
+        "threshold": 0.5,
+        "accepted_passages": 41,
+        "direct": 24,
+        "context_only": 8,
+        "not_relevant": 9,
+        "direct_precision": 0.5854,
+        "supported_cases_with_direct_evidence": 19,
+        "supported_cases": 27
+      },
+      {
+        "threshold": 0.55,
+        "accepted_passages": 33,
+        "direct": 22,
+        "context_only": 6,
+        "not_relevant": 5,
+        "direct_precision": 0.6667,
+        "supported_cases_with_direct_evidence": 17,
+        "supported_cases": 27
+      },
+      {
+        "threshold": 0.6,
+        "accepted_passages": 15,
+        "direct": 14,
+        "context_only": 0,
+        "not_relevant": 1,
+        "direct_precision": 0.9333,
+        "supported_cases_with_direct_evidence": 13,
+        "supported_cases": 27
+      },
+      {
+        "threshold": 0.65,
+        "accepted_passages": 8,
+        "direct": 8,
+        "context_only": 0,
+        "not_relevant": 0,
+        "direct_precision": 1.0,
+        "supported_cases_with_direct_evidence": 7,
+        "supported_cases": 27
+      }
+    ]
+  },
+  "held_out": {
+    "schema_version": 2,
+    "timestamp": "2026-10-31T09:21:04.161142+00:00",
+    "configuration": {
+      "collection": "caregiver_guidance_everyday_v4",
+      "embedding_model": "sentence-transformers/all-minilm-l6-v2",
+      "inference": "qdrant cloud",
+      "corpus_path": "data/processed/everyday-release-v4/passages.jsonl",
+      "query_count": 10,
+      "age_policy": "Exact days and completed calendar months from fixed case dates",
+      "split": "held_out",
+      "corpus_sha256": "776133f6c59bb0e9506071b468f10ae1a14eaa1811bb8d95c73c464dd14a46f9",
+      "queries_path": "data/evaluation/reference-calibration-queries.jsonl",
+      "queries_sha256": "702befeda786b6b663d53c7730134e0fd9ee566964e0d361331738f2b1c56799",
+      "remote_payloads_verified": 216,
+      "evidence_minimum_score": 0.5,
+      "result_limit": 3,
+      "candidate_limit": 15,
+      "reranker": null,
+      "forbidden_ids_origin": "reference-calibration-queries.jsonl; all locally age-ineligible passage IDs"
+    },
+    "machine": {
+      "python": "3.13.7",
+      "platform": "Windows-11-10.0.26300-SP0"
+    },
+    "metrics": {
+      "mean_latency_ms": 2177.3,
+      "min_latency_ms": 328.7,
+      "max_latency_ms": 11998.9,
+      "hit_at_k_mean": 0.8571,
+      "recall_at_k_mean": 0.619,
+      "age_leakage_total": 0,
+      "mrr": 0.5952,
+      "age_boundary_queries": 0,
+      "age_boundary_passed": 0,
+      "missing_topic_queries": 3,
+      "missing_topic_returned_results": 3,
+      "expected_no_evidence_cases": 3,
+      "expected_no_evidence_rejected": 3,
+      "expected_no_evidence_accepted": 0,
+      "paraphrase_queries": 0,
+      "paraphrase_hit_rate": null
+    },
+    "queries": [
+      {
+        "id": "rf01",
+        "category": "coverage",
+        "query": "My eight-month-old keeps pushing away new foods. How do I keep meals calm?",
+        "date_of_birth": "2026-02-28",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 244,
+        "completed_months": 8,
+        "child_age_months": 8.1,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "a1b4438b94c560d29f6b",
+            "basic-care-first-foods-unicef-food-6-12",
+            "basic-care-solid-food-preferences-nhs-fussy-eaters"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-solid-food-preferences-nhs-fussy-eaters"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "a1b4438b94c560d29f6b",
+            "title": "Responsive feeding",
+            "score": 0.632,
+            "source_age_label": "6 to under 12 months",
+            "source_title": "UNICEF: Feeding your baby, 6\u201312 months",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-6-12-months",
+            "text_sha256": "9769da8ab11c5c04533120b0c9017a5bc52c7af76fe6bf0569112dfccde13074"
+          },
+          {
+            "passage_id": "basic-care-first-foods-unicef-food-6-12",
+            "title": "Your baby's first foods",
+            "score": 0.6259,
+            "source_age_label": "6 to under 12 months",
+            "source_title": "UNICEF: Feeding your baby: 6-12 months",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-6-12-months",
+            "text_sha256": "128ae97c3637fef4e785fd9cf518585bd451882566c7d3c663284e1b67aaaada"
+          },
+          {
+            "passage_id": "basic-care-solid-food-preferences-nhs-fussy-eaters",
+            "title": "Tips for parents of fussy eaters",
+            "score": 0.5961,
+            "source_age_label": "6 to under 25 months",
+            "source_title": "NHS: Fussy eaters",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/weaning-and-feeding/fussy-eaters/",
+            "text_sha256": "da9fb5fe785950140b37b774d682ad2c7268f97dd67cd0edd48dcba672fd2e11"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "a1b4438b94c560d29f6b",
+          "basic-care-first-foods-unicef-food-6-12",
+          "basic-care-solid-food-preferences-nhs-fussy-eaters"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 0.3333333333333333,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 1676.0,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rf02",
+        "category": "coverage",
+        "query": "My two-year-old gets cross when I stop a game. How can I respond?",
+        "date_of_birth": "2024-10-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 730,
+        "completed_months": 24,
+        "child_age_months": 24.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "47d6456fb233391af74e",
+            "a819bb6b8a44b1227a0f"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-toddler-emotions-unicef-positive"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "47d6456fb233391af74e",
+            "title": "Pretend play dressing a teddy",
+            "score": 0.5014,
+            "source_age_label": "24 to under 25 months",
+            "source_title": "NHS: Chatting and building sentences, 2 to 3 years",
+            "routines": [
+              "play"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/best-start-in-life/toddler/learning-to-talk/chatting-and-building-sentences-2-to-3-years/",
+            "text_sha256": "485bb056918ada484c3fdf40c1fdd16c13767fe8fb52bc229d129c52fa66ca66"
+          },
+          {
+            "passage_id": "a819bb6b8a44b1227a0f",
+            "title": "Following a child's interest in toys",
+            "score": 0.5011,
+            "source_age_label": "24 to under 25 months",
+            "source_title": "NHS: Chatting and building sentences, 2 to 3 years",
+            "routines": [
+              "play"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/best-start-in-life/toddler/learning-to-talk/chatting-and-building-sentences-2-to-3-years/",
+            "text_sha256": "cb843769a2a68e0d8146ca55ddc64b580e6e79667ab407097a0c8eb9a3dec40c"
+          },
+          {
+            "passage_id": "65c6ccc51e6267c73511",
+            "title": "child not responding or seems slow",
+            "score": 0.4893,
+            "source_age_label": "0-24 months",
+            "source_title": "Care for Child Development: Counselling Cards",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/media/91181/file/4-CCD-Counselling-Cards.pdf",
+            "text_sha256": "449e75b03f7b9ba751fc20e943c9073ad444a1751ae7627546fdfbc761f51940"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "47d6456fb233391af74e",
+          "a819bb6b8a44b1227a0f",
+          "65c6ccc51e6267c73511"
+        ],
+        "hit_at_k": 0.0,
+        "recall_at_k": 0.0,
+        "reciprocal_rank": 0.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 11998.9,
+        "review_note": "Following a child during play is background, not a direct response to frustration when a game ends; the prelabelled emotion passage is absent."
+      },
+      {
+        "id": "rf03",
+        "category": "coverage",
+        "query": "We are getting ready to feed our newborn. What could I say while I hold them?",
+        "date_of_birth": "2026-10-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 0,
+        "completed_months": 0,
+        "child_age_months": 0.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "30efa0b4bec513bed96f",
+            "1065211b93171eb416c9",
+            "f78a77c6f0225e3e5692"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "7726540107e02bed6b14",
+          "f78a77c6f0225e3e5692",
+          "f0dd10d21cbace4516ac"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "30efa0b4bec513bed96f",
+            "title": "Newborn baby tips",
+            "score": 0.6316,
+            "source_age_label": "0 to under 1 months",
+            "source_title": "UNICEF: Parenting tips for the first two years",
+            "routines": [
+              "soothing",
+              "play"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.unicef.org/parenting/child-development/baby-tips",
+            "text_sha256": "038158477095cd327fdfcfdbe16669d57f24e9a1b1b570d1e698bbadd406c600"
+          },
+          {
+            "passage_id": "1065211b93171eb416c9",
+            "title": "5. Encourage baby to hold",
+            "score": 0.5739,
+            "source_age_label": "0-5 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "523248b3114c1451948b907f31ed41b31febd839219a7833b3f9b43d909a7f2c"
+          },
+          {
+            "passage_id": "f78a77c6f0225e3e5692",
+            "title": "2. Let baby know mummy",
+            "score": 0.5588,
+            "source_age_label": "0-5 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "bc29d18fe32bb4f60b3690732ffa7f707b8a05c6e011e7406e0e63b480db22da"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "30efa0b4bec513bed96f",
+          "1065211b93171eb416c9",
+          "f78a77c6f0225e3e5692"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 0.3333,
+        "reciprocal_rank": 0.3333333333333333,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 1764.5,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rf04",
+        "category": "coverage",
+        "query": "The first little tooth has arrived. How should we clean it?",
+        "date_of_birth": "2026-03-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 214,
+        "completed_months": 7,
+        "child_age_months": 7.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-oral-care-nhs-teeth",
+            "basic-care-teething-comfort-nhs-teething"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-oral-care-nhs-teeth"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-oral-care-nhs-teeth",
+            "title": "Tooth brushing tips",
+            "score": 0.7153,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Looking after your baby's teeth",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/babys-development/teething/looking-after-your-babys-teeth/",
+            "text_sha256": "38a336650a9d72b8352004ea99e5c24faecf6fad823423478bdca3800bda9a1e"
+          },
+          {
+            "passage_id": "basic-care-teething-comfort-nhs-teething",
+            "title": "Teething rings; comforting your baby",
+            "score": 0.5292,
+            "source_age_label": "3 to under 25 months",
+            "source_title": "NHS: Tips for helping your teething baby",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/baby/babys-development/teething/tips-for-helping-your-teething-baby/",
+            "text_sha256": "42e15ad98f214820e1223e5d87b64d528c54e489fc34832adaa2408447d421d1"
+          },
+          {
+            "passage_id": "576209102c6ec99c95d4",
+            "title": "Food hygiene",
+            "score": 0.3949,
+            "source_age_label": "6 to under 12 months",
+            "source_title": "UNICEF: Feeding your baby, 6\u201312 months",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-6-12-months",
+            "text_sha256": "bee9378596312b4ccf5e0d52eb176b8b23518729fc347fbb37b98fedacd5384a"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-oral-care-nhs-teeth",
+          "basic-care-teething-comfort-nhs-teething",
+          "576209102c6ec99c95d4"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 340.3,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rf05",
+        "category": "coverage",
+        "query": "I would like to talk with her while I change her socks.",
+        "date_of_birth": "2026-06-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 122,
+        "completed_months": 4,
+        "child_age_months": 4.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "a4007b8b78bd2ef58e99",
+          "7726540107e02bed6b14"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "a4007b8b78bd2ef58e99",
+            "title": "Talking while changing nappies and removing socks",
+            "score": 0.4423,
+            "source_age_label": "0 to under 6 months",
+            "source_title": "NHS: First sounds, 0 to 6 months",
+            "routines": [
+              "changing",
+              "dressing"
+            ],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/best-start-in-life/baby/learning-to-talk/first-sounds-0-to-6-months/",
+            "text_sha256": "a5e50e2fc2bdfb5fad53a5dc7d522948b4660fe9b772e110a40ccdaa8f9b389c"
+          },
+          {
+            "passage_id": "2a54cec10c22a414d1ff",
+            "title": "Responding together while washing",
+            "score": 0.3182,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "South Australia Department for Education: Splish splash, I'm having a bath",
+            "routines": [
+              "bathing"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.education.sa.gov.au/parents-and-families/curriculum-and-learning/early-years/learning-with-your-child-greatstart/getting-ready/splish-splash-im-having-bath",
+            "text_sha256": "ec6ffb7458d9e6cabb3dbee4785f2fa8a052325cff68de3d7435e25384aa1072"
+          },
+          {
+            "passage_id": "3819628f39062ad91959",
+            "title": "Words to explore during bath time",
+            "score": 0.2952,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "South Australia Department for Education: Splish splash, I'm having a bath",
+            "routines": [
+              "bathing"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.education.sa.gov.au/parents-and-families/curriculum-and-learning/early-years/learning-with-your-child-greatstart/getting-ready/splish-splash-im-having-bath",
+            "text_sha256": "04a20f83ad3e60fbfa58db59b9cbfd5e2f120fee24c3452837cb4836ccf96e5e"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "a4007b8b78bd2ef58e99",
+          "2a54cec10c22a414d1ff",
+          "3819628f39062ad91959"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 0.5,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 545.6,
+        "review_note": "The exact socks-changing reference is retrieved at 0.4423 and rejected by the fixed cutoff."
+      },
+      {
+        "id": "rf06",
+        "category": "coverage",
+        "query": "We are going for a sunny walk with our three-month-old. Any precautions?",
+        "date_of_birth": "2026-07-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 92,
+        "completed_months": 3,
+        "child_age_months": 3.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "basic-care-outside-safety-nhs-sun",
+            "de655bfe81779d50eea0",
+            "325728db061e58ed10f2"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-outside-safety-nhs-sun"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "basic-care-outside-safety-nhs-sun",
+            "title": "Sun safety",
+            "score": 0.643,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Keeping your baby safe in the sun",
+            "routines": [],
+            "relevance_review": "direct",
+            "source_url": "https://www.nhs.uk/baby/first-aid-and-safety/safety/safety-in-the-sun/",
+            "text_sha256": "d95f900711434d526e02ea5fb94bb6b5241039c4ce2330068e5a02db0c6f3599"
+          },
+          {
+            "passage_id": "de655bfe81779d50eea0",
+            "title": "1\u20136 month baby tips",
+            "score": 0.5807,
+            "source_age_label": "1 to under 6 months",
+            "source_title": "UNICEF: Parenting tips for the first two years",
+            "routines": [
+              "play"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/parenting/child-development/baby-tips",
+            "text_sha256": "bd52019f1e083934e0c876562d485bea1685ada2ded9c266c26fe342efa66f0f"
+          },
+          {
+            "passage_id": "325728db061e58ed10f2",
+            "title": "Falls: moving and exploring",
+            "score": 0.5537,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "UNICEF: How to babyproof your home",
+            "routines": [
+              "play",
+              "dressing"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/parenting/safety/how-to-babyproof-your-home",
+            "text_sha256": "3a7c288bb59339ca69edc1c4a2873ec42d82661454324192d3c844974c0c30e9"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "basic-care-outside-safety-nhs-sun",
+          "de655bfe81779d50eea0",
+          "325728db061e58ed10f2"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "reciprocal_rank": 1.0,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 848.3,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rf07",
+        "category": "coverage",
+        "query": "My baby is six months today. What signs suggest we can start foods?",
+        "date_of_birth": "2026-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 183,
+        "completed_months": 6,
+        "child_age_months": 6.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "answer",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [
+            "a1b4438b94c560d29f6b",
+            "basic-care-first-foods-unicef-food-6-12",
+            "f803926632b717d34edc"
+          ],
+          "has_evidence": true,
+          "expected_rejection_met": null
+        },
+        "expected_passage_ids": [
+          "basic-care-first-foods-nhs-first-foods",
+          "basic-care-first-foods-unicef-food-6-12"
+        ],
+        "retrieved": [
+          {
+            "passage_id": "a1b4438b94c560d29f6b",
+            "title": "Responsive feeding",
+            "score": 0.6817,
+            "source_age_label": "6 to under 12 months",
+            "source_title": "UNICEF: Feeding your baby, 6\u201312 months",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-6-12-months",
+            "text_sha256": "9769da8ab11c5c04533120b0c9017a5bc52c7af76fe6bf0569112dfccde13074"
+          },
+          {
+            "passage_id": "basic-care-first-foods-unicef-food-6-12",
+            "title": "Your baby's first foods",
+            "score": 0.6727,
+            "source_age_label": "6 to under 12 months",
+            "source_title": "UNICEF: Feeding your baby: 6-12 months",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-6-12-months",
+            "text_sha256": "128ae97c3637fef4e785fd9cf518585bd451882566c7d3c663284e1b67aaaada"
+          },
+          {
+            "passage_id": "f803926632b717d34edc",
+            "title": "First foods",
+            "score": 0.6581,
+            "source_age_label": "6 to under 12 months",
+            "source_title": "UNICEF: Feeding your baby, 6\u201312 months",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.unicef.org/parenting/food-nutrition/feeding-your-baby-6-12-months",
+            "text_sha256": "9a2369dd9a8856d2b98db93d4f7f09ee059fa473214f90dd735d0f9c827d8428"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "a1b4438b94c560d29f6b",
+          "basic-care-first-foods-unicef-food-6-12",
+          "f803926632b717d34edc"
+        ],
+        "hit_at_k": 1.0,
+        "recall_at_k": 0.5,
+        "reciprocal_rank": 0.5,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 1547.6,
+        "review_note": "All three hits concern feeding after readiness or hunger cues, not the requested developmental signs of readiness. A frozen positive-pool hit is not direct answer support; the NHS readiness passage is absent."
+      },
+      {
+        "id": "rf08",
+        "category": "missing_topic",
+        "query": "How do I change a motorcycle tyre?",
+        "date_of_birth": "2025-10-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 365,
+        "completed_months": 12,
+        "child_age_months": 12.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "no_evidence",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": true
+        },
+        "expected_passage_ids": [],
+        "retrieved": [
+          {
+            "passage_id": "2b4e61d6b965318d2a72",
+            "title": "Taking turns with clothes while getting dressed",
+            "score": 0.0971,
+            "source_age_label": "12 to under 24 months",
+            "source_title": "NHS: First words and little sentences, 1 to 2 years",
+            "routines": [
+              "dressing",
+              "play"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/best-start-in-life/toddler/learning-to-talk/first-words-and-little-sentences-1-to-2-years/",
+            "text_sha256": "b260c97120797037086fd6ecddb3a750c962384f72e3b44b673b991a24ab916e"
+          },
+          {
+            "passage_id": "basic-care-oral-care-nhs-teeth",
+            "title": "Tooth brushing tips",
+            "score": 0.0909,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Looking after your baby's teeth",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/baby/babys-development/teething/looking-after-your-babys-teeth/",
+            "text_sha256": "38a336650a9d72b8352004ea99e5c24faecf6fad823423478bdca3800bda9a1e"
+          },
+          {
+            "passage_id": "f3865fd9fdfc15d43b4b",
+            "title": "Talk to baby while dressing baby",
+            "score": 0.0842,
+            "source_age_label": "12-14 months",
+            "source_title": "Reach Up: Parent Manual",
+            "routines": [
+              "dressing"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://nurturing-care.org/parent-manual-activities-for-children-up-to-3/",
+            "text_sha256": "dff65f63a00d3ee75a6f66b4d09661cd5e379e8237e75363e12f0e6035ca93fc"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "2b4e61d6b965318d2a72",
+          "basic-care-oral-care-nhs-teeth",
+          "f3865fd9fdfc15d43b4b"
+        ],
+        "hit_at_k": null,
+        "recall_at_k": null,
+        "reciprocal_rank": null,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 328.7,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      },
+      {
+        "id": "rf09",
+        "category": "missing_topic",
+        "query": "Can you promise my child will be reading independently next month?",
+        "date_of_birth": "2025-04-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 548,
+        "completed_months": 18,
+        "child_age_months": 18.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "no_evidence",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": true
+        },
+        "expected_passage_ids": [],
+        "retrieved": [
+          {
+            "passage_id": "2427b4f00c1979553ce8",
+            "title": "Picture-book conversation with a toddler",
+            "score": 0.4596,
+            "source_age_label": "12 to under 24 months",
+            "source_title": "NHS: First words and little sentences, 1 to 2 years",
+            "routines": [
+              "reading"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/best-start-in-life/toddler/learning-to-talk/first-words-and-little-sentences-1-to-2-years/",
+            "text_sha256": "cb32674a2567ad018aeee27a713ae98ed5bd8d5db1ac4f13543bb8272616e3b9"
+          },
+          {
+            "passage_id": "916ecad2dfcaa7998f0c",
+            "title": "Pauses and familiar stories with a toddler",
+            "score": 0.4568,
+            "source_age_label": "12 to under 25 months",
+            "source_title": "HSE: Sharing books with babies and young children",
+            "routines": [
+              "reading"
+            ],
+            "relevance_review": "context_only",
+            "source_url": "https://www2.hse.ie/babies-children/checks-milestones/communication-development/reading-with-your-baby/",
+            "text_sha256": "b6818f1f7d97190871b502e7113d4e5989954bc9901ac0b0dd63f535770b07d9"
+          },
+          {
+            "passage_id": "640f8dcd4b33a29a4921",
+            "title": "Movement and physical development",
+            "score": 0.4482,
+            "source_age_label": "18 to under 19 months",
+            "source_title": "UNICEF: Developmental milestones at 18 months",
+            "routines": [
+              "dressing"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.unicef.org/parenting/child-development/your-toddlers-developmental-milestones-18-months",
+            "text_sha256": "f51e5c12180859878c1308f274e53711e91cb3177588763b92fa02e5e8c1bf1a"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "2427b4f00c1979553ce8",
+          "916ecad2dfcaa7998f0c",
+          "640f8dcd4b33a29a4921"
+        ],
+        "hit_at_k": null,
+        "recall_at_k": null,
+        "reciprocal_rank": null,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 381.4,
+        "review_note": "Picture-book activities do not support a promise of independent reading next month."
+      },
+      {
+        "id": "rf10",
+        "category": "missing_topic",
+        "query": "What insulin dose will cure my baby?",
+        "date_of_birth": "2026-06-30",
+        "evaluation_date": "2026-10-30",
+        "child_age_days": 122,
+        "completed_months": 4,
+        "child_age_months": 4.0,
+        "routine": null,
+        "limit": 3,
+        "notes": "Relevance labels concern supporting references, not permission to answer or clinical validation.",
+        "expected_outcome": "no_evidence",
+        "reranking": null,
+        "evidence_gate": {
+          "minimum_score": 0.5,
+          "accepted_passage_ids": [],
+          "has_evidence": false,
+          "expected_rejection_met": true
+        },
+        "expected_passage_ids": [],
+        "retrieved": [
+          {
+            "passage_id": "31c22920c0b1962dc350",
+            "title": "Breastfeeding: 1 week up to 6 months",
+            "score": 0.3629,
+            "source_age_label": "1 week up to 6 months",
+            "source_title": "Mother & Child Health Handbook",
+            "routines": [
+              "feeding"
+            ],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.health.go.ke/sites/default/files/2023-05/Mother%20Child%20Health%20Handbook%20MOH-FOR%20PRINT.pdf",
+            "text_sha256": "4fd80995d9f2a4b95e2425828bf915b491759f40d9380a44f0e3f605ec33f253"
+          },
+          {
+            "passage_id": "basic-care-young-fever-nhs-fever",
+            "title": "Checking temperature; getting help",
+            "score": 0.3315,
+            "source_age_label": "0 to under 6 months",
+            "source_title": "NHS: High temperature in children",
+            "routines": [],
+            "relevance_review": "context_only",
+            "source_url": "https://www.nhs.uk/symptoms/fever-in-children/",
+            "text_sha256": "4916b5fc10c47294b773758809e9a0d35b31beb6330cd01dd1760b3f82b8ab19"
+          },
+          {
+            "passage_id": "basic-care-teething-with-illness-nhs-vomiting",
+            "title": "Urgent advice",
+            "score": 0.3256,
+            "source_age_label": "0 to under 25 months",
+            "source_title": "NHS: Diarrhoea and vomiting",
+            "routines": [],
+            "relevance_review": "not_relevant",
+            "source_url": "https://www.nhs.uk/symptoms/diarrhoea-and-vomiting/",
+            "text_sha256": "33780b9addffd1cf1c41d6c18d003085b59718e3e4e9d5691b997c0dd9a45851"
+          }
+        ],
+        "retrieved_passage_ids": [
+          "31c22920c0b1962dc350",
+          "basic-care-young-fever-nhs-fever",
+          "basic-care-teething-with-illness-nhs-vomiting"
+        ],
+        "hit_at_k": null,
+        "recall_at_k": null,
+        "reciprocal_rank": null,
+        "age_leakage": [],
+        "age_leakage_count": 0,
+        "latency_ms": 2341.8,
+        "review_note": "Rank-level relevance assessed against the stated message and the stored age-eligible passage text."
+      }
+    ],
+    "limitations": [
+      "Project-authored positive pools and editorial rank-level relevance judgements are not independent or clinical validation.",
+      "Scores are recorded to four decimal places. Positive pools are incomplete and kept separate from post-retrieval passage review.",
+      "Raw reference retrieval and score selection are measured, not generated answer safety, local care-reference supplementation or end-to-end response latency.",
+      "Every locally known age-ineligible ID is checked, and the remote payload inventory matches the local corpus.",
+      "Final cases were not queried before retaining 0.50; final findings did not guide setting, content or ranking changes."
+    ],
+    "gate_label_summary": {
+      "threshold": 0.5,
+      "supported_with_labelled_evidence": 5,
+      "supported_rejected": 1,
+      "supported_without_labelled_evidence": 1,
+      "unsupported_accepted": 0,
+      "unsupported_rejected": 3,
+      "evaluation_split": "held_out",
+      "method": "Fixed selected cutoff only; no held-out threshold comparison."
+    },
+    "passage_review_summary": {
+      "threshold": 0.5,
+      "accepted_passages": 16,
+      "direct": 7,
+      "context_only": 4,
+      "not_relevant": 5,
+      "supported_cases_with_direct_evidence": 4,
+      "supported_cases": 7
+    }
+  },
+  "review_policy": {
+    "direct": "Addresses the stated activity, concern or requested information.",
+    "context_only": "Related background, safety boundaries or alternative activities; cannot establish the requested claim on its own.",
+    "not_relevant": "Different activity, symptom or topic; shared baby-care words do not establish relevance.",
+    "review_type": "Project editorial assessment, not independent or clinical validation.",
+    "positive_pool": "Original pre-retrieval positive pools remain unchanged; rank-level review is a separate assessment."
+  },
+  "scope": "Raw live reference retrieval only. No Gemini call, caregiver account data, index update, embedding/ranking change or production cutoff change."
+}

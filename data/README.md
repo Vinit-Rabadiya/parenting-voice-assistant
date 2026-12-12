@@ -665,6 +665,10 @@ reports record both input dates, exact days, completed months, and rounded
 display months. The original 12 development labels need review against the
 current corpus before threshold calibration or claims about retrieval accuracy.
 
+The [31 October reference calibration](evaluation/coverage-development-review.md#reference-relevance-calibration---31-october-2026) records the cutoff trade-offs for the
+published 216-passage corpus, including development and held-out results. The
+evaluation retained the `0.50` cutoff.
+
 ### Expanded-reference evaluation
 
 `everyday-care-questions.json` and `everyday-care-labels.json` define a separate
